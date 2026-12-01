@@ -41,7 +41,9 @@ Make the gate binding in the repository settings (an owner has to do this once):
 | `turns`, `mapKey`, `type`, `mode` | size and content, used for budgeting and the sparse map checkout |
 | `tier` | `pr` (one per class, about 8,000 turns, runs on every pull request) or `full` (the rest) |
 
-`uncovered` maps a ported class to the reason it has no `pr` record (for example records without hashes).
+`uncovered` maps a ported class to the reason it has no `pr` record (records without hashes, or short-lived beta builds whose games the sampler did not find). `unusable` lists game ids that the upstream engine itself cannot replay (for example Public games of v0.33.0, which upstream mismatches at tick 10); `add` and `suggest` skip them.
+
+At the start (2026-12-01) the manifest holds 203 records: 74 `pr` records (one per class, about 650,000 turns, 3 minutes of replay on 4 local cores) and 129 `full` records (about 2.2 million turns in total), with 16 classes under `uncovered`.
 
 ```bash
 python3 Tools/CiRecords.py coverage                     # pr and total records per ported class
