@@ -1,0 +1,74 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# Reusable job: replays the CI manifest records (Crates/Engine/tests/Golden/CiRecords.json) and fails unless every
+# recorded state hash matches. Records are fetched by game id into the git-ignored Cache/ and kept in the Actions
+# cache, never committed. See Docs/Ci.md.
+name: Hash verify
+
+on:
+  workflow_call:
+    inputs:
+      tier:
+        description: "Manifest tier: pr (every pull request) or full (all records)"
+        type: string
+        required: true
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+  RUST_TOOLCHAIN: "1.97.0"
+
+jobs:
+  verify:
+    name: Record hashes (${{ inputs.tier }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: ${{ env.RUST_TOOLCHAIN }}
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          shared-key: verify
+
+      - name: Restore records
+        id: records
+        uses: actions/cache/restore@v4
+        with:
+          path: Cache/Records
+          key: records-${{ inputs.tier }}-${{ hashFiles('Crates/Engine/tests/Golden/CiRecords.json') }}
+          restore-keys: |
+            records-${{ inputs.tier }}-
+            records-full-
+            records-
+
+      - name: Bootstrap cache (upstream clone, baseline maps, missing records)
+        run: python3 Tools/Bootstrap.py --tier "${{ inputs.tier }}" --sparse
+
+      - name: Save records
+        if: always() && steps.records.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: Cache/Records
+          key: records-${{ inputs.tier }}-${{ hashFiles('Crates/Engine/tests/Golden/CiRecords.json') }}
+
+      - name: Build ofsim (verify profile, release float semantics)
+        run: cargo build --profile verify -q --bin ofsim
+
+      - name: Verify record hashes
+        env:
+          OFSIM_BIN: target/verify/ofsim
+        run: python3 Tools/CiRecords.py run --tier "${{ inputs.tier }}" --jobs "$(nproc)" --ndjson verify-${{ inputs.tier }}.ndjson
+
+      - name: Upload batch output
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: verify-${{ inputs.tier }}
+          path: verify-${{ inputs.tier }}.ndjson
+          if-no-files-found: ignore
+          retention-days: 14

@@ -1,0 +1,57 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# Daily watch for upstream OpenFront builds that public games use but BuildClasses.toml does not know, and for newer
+# release tags. Opens (or refreshes) one tracking issue; porting itself follows the sync-upstream skill. See Docs/Ci.md.
+name: Upstream watch
+
+on:
+  schedule:
+    - cron: "41 20 * * *"
+  workflow_dispatch:
+    inputs:
+      days:
+        description: "UTC days to sample"
+        default: "2"
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  discover:
+    name: Discover builds
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Clone upstream (blob-less)
+        run: git clone --quiet --filter=blob:none --no-checkout https://github.com/openfrontio/OpenFrontIO.git Cache/OpenFrontIO
+
+      - name: Sample public games and tags
+        id: discover
+        run: |
+          set +e
+          python3 Tools/DiscoverBuilds.py --days "${{ inputs.days || '2' }}" --markdown report.md --fail-on-new
+          status=$?
+          echo "status=$status" >> "$GITHUB_OUTPUT"
+          cat report.md >> "$GITHUB_STEP_SUMMARY"
+          if [ "$status" != 0 ] && [ "$status" != 3 ]; then exit "$status"; fi
+
+      - name: Open or refresh the tracking issue
+        if: steps.discover.outputs.status == '3'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          title="Upstream builds to support"
+          {
+            cat report.md
+            echo
+            echo "Run the \`sync-upstream\` skill in Claude Code (see Docs/Ci.md, \"Supporting a new upstream release\")."
+            echo "Updated by the Upstream watch workflow on $(date -u +%Y-%m-%d)."
+          } > body.md
+          number="$(gh issue list --repo "$GITHUB_REPOSITORY" --state open --search "\"$title\" in:title" --json number --jq '.[0].number // empty')"
+          if [ -n "$number" ]; then
+            gh issue edit "$number" --repo "$GITHUB_REPOSITORY" --body-file body.md
+          else
+            gh issue create --repo "$GITHUB_REPOSITORY" --title "$title" --body-file body.md
+          fi
