@@ -5,7 +5,7 @@
 The manifest (Crates/Engine/tests/Golden/CiRecords.json) lists game ids, never records: records stay in the
 git-ignored Cache/Records and are fetched by id. Each entry pins the number of recorded hashes, and the gate
 passes only when every selected record ends `ok` with exactly that many hashes checked, and every ported class
-has a `pr` record (or an `uncovered` reason).
+has a `pr` record (or an `uncovered` reason). `unusable` lists game ids that upstream itself cannot replay.
 
 Subcommands:
   fetch    [--tier pr|full] [--class C..]       download missing manifest records
@@ -270,7 +270,11 @@ def command_add(args: argparse.Namespace) -> int:
                 shutil.copyfile(path, staged / Path(path).name)
             batch(staged, Path(tmp) / "add.ndjson", args.jobs)
             verdicts = read_ndjson([Path(tmp) / "add.ndjson"])
+        unusable = document.get("unusable", {})
         for info in infos:
+            if info.get("record") in unusable:
+                print(f"skip {info['record']}: listed as unusable ({unusable[info['record']]})")
+                continue
             if "error" in info:
                 print(f"skip {info.get('path')}: {info['error']}")
                 continue
@@ -301,7 +305,7 @@ def command_suggest(args: argparse.Namespace) -> int:
     builds, _ = class_table()
     records = cache_dir() / "Records"
     classes = args.cls or [c for c in ported_classes() if have.get(c, 0) < args.per_class]
-    known = {e["id"] for e in entries}
+    known = {e["id"] for e in entries} | set(load_document().get("unusable", {}))
     for cls in classes:
         paths = [p for b, c in builds.items() if c == cls for p in sorted((records / b).glob("*.json.gz")) if p.name.split(".")[0] not in known]
         infos = [i for i in record_info(paths) if "error" not in i and i["hashes"] > 0] if paths else []
