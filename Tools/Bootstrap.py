@@ -36,13 +36,6 @@ def run_git(*args: str, cwd: Path | None = None) -> str:
     return result.stdout
 
 
-def default_cache() -> Path:
-    """Cache/ of the main checkout (a worktree under Cache/Wt/<name> shares it)."""
-    if ROOT.parent.name == "Wt":
-        return ROOT.parent.parent
-    return ROOT / "Cache"
-
-
 def ensure_upstream(upstream: Path, refresh: bool) -> None:
     """Clones upstream blob-less, or fetches new commits and tags with --refresh."""
     if not (upstream / ".git").exists():
@@ -79,9 +72,9 @@ def main(argv: list[str]) -> int:
     parser.add_argument("--tier", choices=["pr", "full", "none"], default="pr", help="CI manifest records to fetch (default pr)")
     parser.add_argument("--sparse", action="store_true", help="baseline worktree with only the manifest's maps (CI)")
     parser.add_argument("--refresh", action="store_true", help="fetch new upstream commits and tags")
-    parser.add_argument("--cache", type=Path, default=None, help="cache directory (default <repo>/Cache)")
+    parser.add_argument("--cache", type=Path, default=None, help="cache directory (default OFSIM_CACHE, else <repo>/Cache)")
     args = parser.parse_args(argv)
-    cache = (args.cache or default_cache()).resolve()
+    cache = (args.cache or CiRecords.cache_dir()).resolve()
     upstream = cache / "OpenFrontIO"
     manifest = CiRecords.load_manifest()
     ensure_upstream(upstream, args.refresh)
