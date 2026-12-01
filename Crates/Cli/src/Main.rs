@@ -3,6 +3,7 @@
 
 mod Batch;
 mod Dump;
+mod Info;
 mod Naval;
 mod NukeScenario;
 mod Scenario;
@@ -179,6 +180,12 @@ enum Command {
         /// Snapshot interval in ticks
         #[arg(long, default_value_t = 100)]
         every: u32,
+    },
+    /// Print build, class and map metadata of records (one JSON line each)
+    Info {
+        /// Game records (.json.gz)
+        #[arg(required = true)]
+        records: Vec<PathBuf>,
     },
     /// Replay many records in parallel (one JSON line per record; resumable)
     Batch {
@@ -374,6 +381,13 @@ fn main() -> ExitCode {
                     eprintln!("ofsim replay: {e:#}");
                     ExitCode::from(2)
                 }
+            }
+        }
+        Command::Info { records } => {
+            if Info::print_all(&records) == 0 {
+                ExitCode::SUCCESS
+            } else {
+                ExitCode::from(1)
             }
         }
         Command::Batch {

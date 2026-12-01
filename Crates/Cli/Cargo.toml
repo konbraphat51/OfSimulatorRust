@@ -13,6 +13,7 @@ path = "src/Main.rs"
 [dependencies]
 ofsim-record.workspace = true
 ofsim-engine.workspace = true
+ofsim-map.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 zstd.workspace = true

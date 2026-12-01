@@ -323,6 +323,7 @@ dependencies = [
  "anyhow",
  "clap",
  "ofsim-engine",
+ "ofsim-map",
  "ofsim-record",
  "rayon",
  "serde",
