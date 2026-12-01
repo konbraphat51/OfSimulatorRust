@@ -24,6 +24,15 @@ Map files are not bundled. Clone the upstream repository once; `ofsim` reads the
 git clone https://github.com/openfrontio/OpenFrontIO Cache/OpenFrontIO
 ```
 
+For development, `python3 Tools/Bootstrap.py` does this and more on any OS: a blob-less upstream clone, the baseline map worktree `Cache/Worktrees/4e837520e886` and the CI records (see [Docs/Ci.md](Docs/Ci.md)).
+
+## Second and later runs
+
+```sh
+git pull && cargo build --release                      # rebuild after every update (a stale binary gives false desyncs)
+python3 Tools/Bootstrap.py --tier none --refresh       # fetch new upstream commits and tags (maps of new builds)
+```
+
 ## Usage
 
 ```sh
@@ -40,6 +49,9 @@ cargo run --release --bin ofsim -- batch --records Records/ --maps <OpenFrontIO>
 
 # Per-tick NDJSON trace (format of Reference/README.md)
 cargo run --release --bin ofsim -- trace --record game.json.gz --maps <OpenFrontIO>/resources/maps --out trace.ndjson
+
+# Build, class, port status, map and hash count of records (one JSON line each)
+cargo run --release --bin ofsim -- info game.json.gz
 ```
 
 Output files and the comparison with the upstream dumper: [Docs/Output.md](Docs/Output.md). Compare two outputs with `python3 Tools/CompareReplayOutput.py <dir A> <dir B>`.
@@ -47,6 +59,8 @@ Output files and the comparison with the upstream dumper: [Docs/Output.md](Docs/
 ## Development
 
 - Checks: `cargo fmt --all && cargo clippy --all-targets && cargo test && Tools/CheckHeaders.sh`
+- Pull requests are merged only when CI is green: static checks plus a replay of game records that must reproduce every recorded state hash (`python3 Tools/CiRecords.py run` runs the same gate locally). New upstream releases are found daily and supported with `Tools/DiscoverBuilds.py` and `Tools/AddBuild.py`: [Docs/Ci.md](Docs/Ci.md)
+- Porting tools: [Docs/Tools.md](Docs/Tools.md)
 - Licenses of dependencies: `cargo deny check licenses` (needs cargo-deny; config in `deny.toml`)
 - Design and porting rules: [Docs/Architecture.md](Docs/Architecture.md)
 - Differential debugging against the upstream engine (`Reference/Setup.sh`, `TraceDumper.ts`, `TraceDiff.ts`) and fetching records (`Tools/FetchRecords.py`): [Reference/README.md](Reference/README.md)

@@ -11,6 +11,14 @@ Small tools that cut the tokens and time spent per ported class. All are stdlib-
 | `Tools/Triage.sh <record>` | Where does this record first diverge, and which flag moves it? |
 | `Tools/Bench.py` | How fast is verify and replay on the fixed benchmark records (ticks/s, peak RSS)? See [Performance.md](Performance.md). |
 | `Tools/BuildPgo.sh` | Opt-in profile-guided binary (`target/pgo/release/ofsim`), 0 to 8 percent faster. |
+| `Tools/Bootstrap.py` | How do I get a working `Cache/` (upstream clone, baseline maps, CI records) on a fresh machine of any OS? |
+| `Tools/CiRecords.py run\|check\|add\|suggest\|coverage` | Does the CI record manifest reproduce every hash, and which records cover each class? |
+| `Tools/DiscoverBuilds.py` | Which builds do public games use that `BuildClasses.toml` lacks, and which newer release tags exist? |
+| `Tools/AddBuild.py <tag>...` | Which class does a new build belong to, or which new class (parent, changes, risk) does it start? |
+| `Tools/FetchClassRecords.py <class>...` | Fetch records of a class from its builds' live days (Public first, Singleplayer fallback). |
+| `Tools/FetchRecords.py --id <game>` | Fetch records by game id (or by time window), hold-out guarded. |
+
+CI, the record manifest and the upstream release workflow: [Ci.md](Ci.md).
 
 ## ClassDigest
 

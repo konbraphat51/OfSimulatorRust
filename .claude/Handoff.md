@@ -11,6 +11,14 @@ Written 2026-11-14 for any later session that extends the simulator (new upstrea
 - Performance: about 600 to 1,300 verify ticks per CPU second single-threaded (`Docs/Performance.md`), roughly 5 to 6x upstream (upstream last measured before two optimisation passes); peak RSS 140 to 280 MB per job.
 - A new upstream release needs a class: run `Tools/BuildClassify.py` and `Tools/BuildPlanGen.py` (they regenerate `BuildClasses.toml` and `Docs/BuildPlan.md`), then follow the porting steps in `CLAUDE.md`.
 
+## Update 2026-12-01: CI gate and upstream sync
+
+- Pull requests are gated by `.github/workflows/Ci.yml`: static checks plus `Tools/CiRecords.py run` over `Crates/Engine/tests/Golden/CiRecords.json` (game ids and hash counts; `pr` tier one record per class, `full` tier nightly, on main and with label `full-verify`). Details: `Docs/Ci.md`.
+- A fresh environment needs only `python3 Tools/Bootstrap.py` (skill `setup-env`); the `Cache/` steps under "Environment setup" below are what it automates.
+- New upstream releases: skill `sync-upstream` (`Tools/DiscoverBuilds.py`, `Tools/AddBuild.py`, `Tools/FetchClassRecords.py`). `.github/workflows/UpstreamWatch.yml` keeps the issue "Upstream builds to support" current.
+- Not yet supported at this date: v0.36.2 (same code hash as C089; `AddBuild.py` adds it without porting) and v0.36.3 to v0.36.10 (new classes under C089; v0.36.9 `5004a6420d1b` is live in public games). `AddBuild.py --dry-run` estimates 15 to 88 changed lines for v0.36.3 to v0.36.9 and 784 lines (risk high) for v0.36.10.
+- `ofsim info <record>...` prints class, port status, map key, turns and recorded hash count.
+
 ## Read first
 
 1. `Docs/Architecture.md`: binding porting rules, variant naming (`<Name>V<NN>.rs`, `V<NN>Beta` for pre-releases, shared traits for identical AI code).
@@ -105,6 +113,6 @@ Written 2026-11-14 for any later session that extends the simulator (new upstrea
   - C076 and C077: records replay but carry no hashes. C078: one hash compared.
   - Hard and Impossible nation play in FFA (C040 differential runs once found a latent divergence).
   - Classes without long records: C036, C039, C045, C047 and C048.
-- **v0.36.2 (`8b5d071eed95`)** is not in `BuildClasses.toml`; it differs from v0.36.1 only in `WireSchemas`.
+- **v0.36.2 and later**: see "Update 2026-12-01" above.
 - **Upstream tracer for v0.25 and v0.26 builds** needs `miniMapBin` served by `Reference/EngineSupport.ts` (old map layout `mini_map.bin`).
 - **Performance:** the 10x-upstream goal is not reached. Remaining hot spots (ranked in `Docs/Performance.md`): the attack conquest loop (about half the time), `PlayerExecution` clusters, water paths, Legacy28 A*.
