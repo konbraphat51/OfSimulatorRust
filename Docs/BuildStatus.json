@@ -90,7 +90,11 @@
     "C087": "ported; 36/36 sampled records pass",
     "C088": "ported; 12/12 sampled records pass (10 long Public records of 5,400 to 12,900 turns; tutorial records have 1 to 33 turns)",
     "C089": "ported; 12/12 sampled records pass (8 long Public records of 211 to 12,900 turns)",
-    "C090": "ported; 7 of 7 sampled records pass (data tables and map manifests only)"
+    "C090": "ported; 7 of 7 sampled records pass (data tables and map manifests only)",
+    "C091": "ported; 6/6 sampled records pass (client-only change)",
+    "C092": "ported; 79/79 sampled records pass over five of its six builds",
+    "C093": "ported; 35/35 sampled records pass (cosmetics only)",
+    "C094": "ported; 43/43 sampled records pass (v0.36.11; no v0.36.12 record yet)"
   },
   "ja": {
     "C000": "ベースライン; 41件中40件 (c6dYiNx281 未解決)",
@@ -183,6 +187,10 @@
     "C087": "移植済み; 36/36 件のサンプルが一致",
     "C088": "移植済み; 12/12 件のサンプルが一致 (長い Public レコード 10 件、5,400〜12,900 ターン; チュートリアルは 1〜33 ターン)",
     "C089": "移植済み; 12/12 件のサンプルが一致 (長い Public レコード 8 件、211〜12,900 ターン)",
-    "C090": "移植済み; 7/7 件のサンプルが一致 (データ表と地図マニフェストのみ)"
+    "C090": "移植済み; 7/7 件のサンプルが一致 (データ表と地図マニフェストのみ)",
+    "C091": "移植済み; 6/6 件のサンプルが一致 (クライアントのみの変更)",
+    "C092": "移植済み; 6 ビルド中 5 ビルドの 79/79 件のサンプルが一致",
+    "C093": "移植済み; 35/35 件のサンプルが一致 (コスメのみ)",
+    "C094": "移植済み; 43/43 件のサンプルが一致 (v0.36.11。v0.36.12 のレコードはまだ無い)"
   }
 }

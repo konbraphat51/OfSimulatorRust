@@ -67,6 +67,8 @@ pub enum Change {
     TribeMapData36,
     /// v0.36.1: tribe themes of four more maps (Ottoman Empire, Turkiye, World Inverted, Zealandia).
     TribeMapData361,
+    /// PR 6462 (v0.36.11): China and Qing China use the new `china` tribe theme; Los Angeles custom tribes redone.
+    TribeMapData6462,
     /// v0.36.0: nation warships keep nuke gold, invasions may dip into it, and the enemy fleet must outnumber ours.
     NationWarshipSpareGold36,
     /// PR 4429: nations skip ports on lakes below 3000 water tiles (not on Easy).
@@ -173,6 +175,8 @@ pub enum Change {
     AttackRejectsAllianceRequests1733,
     /// PR 2044: attacks on allies are refused in `init`; older attacks break the alliance on the first tick.
     AttackAllianceBlocked2044,
+    /// PR 6272: an alliance extension request outside the renewal window (expiry within the prompt offset) is ignored.
+    AllianceExtensionWindow6272,
 
     // ---- Nukes, MIRVs, SAMs and silos ----
     /// PR 5525: nukes credit no kill for units of friendly (ally, teammate) owners.

@@ -32,7 +32,7 @@ fn baseline_and_unknown() {
 #[test]
 fn every_build_resolves_to_its_class() {
     let table = class_table();
-    assert_eq!(table.builds.len(), 159);
+    assert_eq!(table.builds.len(), 170);
     for (build, class) in known_builds() {
         assert!(table.parents.contains_key(class), "{build} -> {class}");
         match Rules::for_commit(build) {

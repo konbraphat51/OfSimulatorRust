@@ -162,6 +162,17 @@ c144d134d150 = "C085"
 09aa423bceb9 = "C087"
 0211f17b71ef = "C088"
 bc3e3334c573 = "C089"
+8b5d071eed95 = "C089"
+295829ac34a4 = "C091"
+dd85bcfb8b20 = "C092"
+b863d48df10f = "C092"
+1d28b8f2595f = "C092"
+7f10dda6629b = "C092"
+a9780cf68b5e = "C092"
+5004a6420d1b = "C092"
+a7a5bb588f68 = "C093"
+29a5c4119ae3 = "C094"
+0d75e74445e7 = "C094"
 
 [class.C000]
 hash = "dfd21b1ce6dcdb28"
@@ -8184,7 +8195,7 @@ weight = 2.0
 lines_changed = 273
 size_est_rust_lines = 232
 risk = "medium"
-builds = ["bc3e3334c573"]
+builds = ["bc3e3334c573", "8b5d071eed95"]
 maps_changed = ["ottomanempire:manifest.json", "turkiye:manifest.json", "worldinverted:manifest.json", "zealandia:manifest.json"]
 prs = [6356, 6359]
 
@@ -8238,5 +8249,126 @@ prs = [5458, 5475]
 name = "game/Maps.gen.ts"
 kind = "data table"
 lines = 12
+rewrite = false
+functions = ["MapLayer"]
+
+[class.C091]
+hash = "39037f6ca56cae27"
+parent = "C089"
+weight = 0.0
+lines_changed = 15
+size_est_rust_lines = 14
+risk = "low"
+builds = ["295829ac34a4"]
+maps_changed = []
+prs = [6348, 6358, 6393, 6404, 6406, 6415, 6447]
+
+[[class.C091.change]]
+name = "SharedUtil.ts"
+kind = "formula / logic change"
+lines = 15
+rewrite = false
+functions = ["generateID", "generateGameID"]
+
+[class.C092]
+hash = "224385aa49c98d09"
+parent = "C091"
+weight = 0.0
+lines_changed = 73
+size_est_rust_lines = 60
+risk = "low"
+builds = ["dd85bcfb8b20", "b863d48df10f", "1d28b8f2595f", "7f10dda6629b", "a9780cf68b5e", "5004a6420d1b"]
+maps_changed = []
+prs = [6272, 6424]
+
+[[class.C092.change]]
+name = "execution/alliance/AllianceExtensionExecution.ts"
+kind = "formula / logic change"
+lines = 7
+rewrite = false
+functions = ["AllianceExtensionExecution.init"]
+
+[[class.C092.change]]
+name = "game/GameImpl.ts"
+kind = "formula / logic change"
+lines = 3
+rewrite = false
+functions = ["GameImpl.addViewResync"]
+
+[[class.C092.change]]
+name = "game/GameMapImpl.ts"
+kind = "formula / logic change"
+lines = 63
+rewrite = false
+functions = ["GameMapImpl.waterVersion", "GameMapImpl.noteTerrainEdit", "GameMapImpl.computePristineHash", "GameMapImpl.snapshot", "GameMapImpl.restoreSnapshot"]
+
+[class.C093]
+hash = "da532aabb960d465"
+parent = "C092"
+weight = 0.0
+lines_changed = 696
+size_est_rust_lines = 696
+risk = "high"
+builds = ["a7a5bb588f68"]
+maps_changed = []
+prs = [6466, 6495, 6496, 6497, 6499, 6504, 6578, 6593, 6595, 6601]
+
+[[class.C093.change]]
+name = "CardBackgroundAnimation.ts"
+kind = "formula / logic change"
+lines = 130
+rewrite = false
+functions = []
+
+[[class.C093.change]]
+name = "CardBackgroundChecks.ts"
+kind = "formula / logic change"
+lines = 479
+rewrite = true
+functions = []
+
+[[class.C093.change]]
+name = "CardTrackers.ts"
+kind = "formula / logic change"
+lines = 20
+rewrite = false
+functions = []
+
+[[class.C093.change]]
+name = "PlayerCardSchemas.ts"
+kind = "formula / logic change"
+lines = 67
+rewrite = false
+functions = []
+
+[class.C094]
+hash = "ec4551650e3f1a1d"
+parent = "C093"
+weight = 0.0
+lines_changed = 60
+size_est_rust_lines = 45
+risk = "low"
+builds = ["29a5c4119ae3", "0d75e74445e7"]
+maps_changed = ["china:manifest.json", "hongkong:manifest.json", "hongkong:map.bin", "hongkong:map16x.bin", "hongkong:map4x.bin", "losangeles:manifest.json", "losangeles:map.bin", "losangeles:map16x.bin", "losangeles:map4x.bin", "qingchina:manifest.json"]
+prs = [6462, 6623, 6625]
+
+[[class.C094.change]]
+name = "CardTrackers.ts"
+kind = "formula / logic change"
+lines = 23
+rewrite = false
+functions = ["(top level)"]
+
+[[class.C094.change]]
+name = "PlayerCardSchemas.ts"
+kind = "formula / logic change"
+lines = 16
+rewrite = false
+functions = ["(top level)"]
+
+[[class.C094.change]]
+name = "game/Maps.gen.ts"
+kind = "data table"
+lines = 21
 rewrite = false
 functions = ["MapLayer"]

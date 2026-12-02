@@ -55,6 +55,9 @@ struct Tables {
     /// Maps changed again as of v0.36.1.
     #[serde(rename = "mapsV361")]
     maps_v361: HashMap<String, MapInfo>,
+    /// Maps changed again as of v0.36.11 (PR 6462).
+    #[serde(rename = "mapsV3611")]
+    maps_v3611: HashMap<String, MapInfo>,
 }
 
 fn tables() -> &'static Tables {
@@ -83,11 +86,16 @@ fn map_entry(map: GameMapType, rules: &Rules) -> (Option<Vec<String>>, Option<Ve
         }
     }
     let t = tables();
-    let newer = if rules.has(Change::TribeMapData361) {
-        t.maps_v361.get(name)
-    } else {
-        None
-    };
+    let newer = rules
+        .has(Change::TribeMapData6462)
+        .then(|| t.maps_v3611.get(name))
+        .flatten();
+    let newer = newer.or_else(|| {
+        rules
+            .has(Change::TribeMapData361)
+            .then(|| t.maps_v361.get(name))
+            .flatten()
+    });
     let newer = newer.or_else(|| {
         rules
             .has(Change::TribeMapData36)

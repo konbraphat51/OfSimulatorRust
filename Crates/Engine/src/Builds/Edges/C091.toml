@@ -1,0 +1,4 @@
+# Changes class C091 adds to / removes from its parent (parent: BuildClasses.toml).
+# v0.36.3: only client-side id generation changed; simulation is identical to C089.
+add = []
+remove = []

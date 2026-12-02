@@ -1,0 +1,4 @@
+# Changes class C093 adds to / removes from its parent (parent: BuildClasses.toml).
+# v0.36.10: only cosmetics schemas and card background checks changed; simulation is identical to C092.
+add = []
+remove = []
