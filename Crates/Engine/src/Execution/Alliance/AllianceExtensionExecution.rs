@@ -2,6 +2,7 @@
 //! Port of src/core/execution/alliance/AllianceExtensionExecution.ts: agrees to extend an alliance.
 //! Upstream: OpenFrontIO (© OpenFront and Contributors), translated to Rust.
 
+use crate::Builds::Rules::Change;
 use crate::Execution::Execution::Execution;
 use crate::Game::Game::{SmallId, Tick};
 use crate::Game::GameImpl::GameImpl;
@@ -31,6 +32,12 @@ impl Execution for AllianceExtensionExecution {
         let Some(alliance) = game.player(self.from).alliance_with(to) else {
             return;
         };
+        if game.has(Change::AllianceExtensionWindow6272)
+            && game.alliance(alliance).expires_at()
+                > game.ticks() + game.config().alliance_extension_prompt_offset()
+        {
+            return;
+        }
         game.alliance_mut(alliance).add_extension_request(self.from);
         if game.alliance(alliance).both_agreed_to_extend() {
             game.extend_alliance(alliance);
