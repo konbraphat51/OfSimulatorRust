@@ -24,6 +24,15 @@ cargo build --release
 git clone https://github.com/openfrontio/OpenFrontIO Cache/OpenFrontIO
 ```
 
+開発用には `python3 Tools/Bootstrap.py` が OS を問わずこれ以上の準備をする: blob なしのアップストリーム clone、ベースラインのマップ worktree `Cache/Worktrees/4e837520e886`、CI 用レコード ([Docs/Ci.ja.md](Docs/Ci.ja.md) 参照)。
+
+## 2 回目以降の実行
+
+```sh
+git pull && cargo build --release                      # 更新のたびに再ビルドする (古いバイナリは偽の不一致を生む)
+python3 Tools/Bootstrap.py --tier none --refresh       # アップストリームの新しいコミットとタグを取得 (新ビルドのマップ用)
+```
+
 ## 使い方
 
 ```sh
@@ -40,6 +49,9 @@ cargo run --release --bin ofsim -- batch --records Records/ --maps <OpenFrontIO>
 
 # tick ごとの NDJSON トレース (形式は Reference/README.md)
 cargo run --release --bin ofsim -- trace --record game.json.gz --maps <OpenFrontIO>/resources/maps --out trace.ndjson
+
+# レコードのビルド、クラス、移植状況、マップ、ハッシュ数 (レコードごとに JSON 1 行)
+cargo run --release --bin ofsim -- info game.json.gz
 ```
 
 出力ファイルとアップストリームのダンパーとの比較: [Docs/Output.ja.md](Docs/Output.ja.md)。2 つの出力は `python3 Tools/CompareReplayOutput.py <dir A> <dir B>` で比較できます。
@@ -47,6 +59,8 @@ cargo run --release --bin ofsim -- trace --record game.json.gz --maps <OpenFront
 ## 開発
 
 - チェック: `cargo fmt --all && cargo clippy --all-targets && cargo test && Tools/CheckHeaders.sh`
+- プルリクエストは CI が緑のときだけマージする: 静的チェックと、記録された状態ハッシュをすべて再現しなければならないゲームレコードの再生 (同じ判定をローカルで `python3 Tools/CiRecords.py run` で実行できる)。アップストリームの新リリースは毎日検出され、`Tools/DiscoverBuilds.py` と `Tools/AddBuild.py` で対応する: [Docs/Ci.ja.md](Docs/Ci.ja.md)
+- 移植用ツール: [Docs/Tools.ja.md](Docs/Tools.ja.md)
 - 依存クレートのライセンス: `cargo deny check licenses` (cargo-deny が必要。設定は `deny.toml`)
 - 設計と移植ルール: [Docs/Architecture.ja.md](Docs/Architecture.ja.md)
 - アップストリームエンジンとの差分デバッグ (`Reference/Setup.sh`、`TraceDumper.ts`、`TraceDiff.ts`) とレコード取得 (`Tools/FetchRecords.py`): [Reference/README.ja.md](Reference/README.ja.md)

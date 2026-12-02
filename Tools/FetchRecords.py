@@ -9,6 +9,7 @@ confirmatory hold-out of the parent research project) are never downloaded.
 Usage:
   python Tools/FetchRecords.py --start 2026-10-03T00:00:00Z --end 2026-10-03T00:29:59Z \
       --type Public --mode "Free For All" --commit 4e837520e886 --max 5 [--out Cache/Records]
+  python Tools/FetchRecords.py --id 1L4HLfwY --id 3G3jqtyf [--out Cache/Records]
 """
 
 import argparse
@@ -91,6 +92,14 @@ class Fetcher:
             raise PermissionError(f"game {summary['game']} starts on an excluded day")
         return self._spaced_get(f"{BASE_URL}/public/game/{summary['game']}")
 
+    def fetch_record_by_id(self, game_id: str) -> bytes:
+        """Downloads one record by game id; refuses it (nothing is stored) when it starts on an excluded day."""
+        raw = self._spaced_get(f"{BASE_URL}/public/game/{game_id}")
+        start = json.loads(raw).get("info", {}).get("start")
+        if start is None or is_excluded(start, self.exclude_days):
+            raise PermissionError(f"game {game_id} starts on an excluded day or has no start time")
+        return raw
+
 
 def save_record(raw: bytes, out_dir: Path, commit_prefix: str | None) -> Path | None:
     """Stores a record under its commit directory; returns None when the commit filter rejects it."""
@@ -105,10 +114,21 @@ def save_record(raw: bytes, out_dir: Path, commit_prefix: str | None) -> Path | 
     return path
 
 
+def fetch_into(fetcher: Fetcher, game_id: str, out_dir: Path) -> Path:
+    """Path of record `game_id` under out_dir, downloading it first when no commit directory has it."""
+    existing = list(out_dir.glob(f"*/{game_id}.json.gz"))
+    if existing:
+        return existing[0]
+    saved = save_record(fetcher.fetch_record_by_id(game_id), out_dir, None)
+    assert saved is not None
+    return saved
+
+
 def main(argv: list[str]) -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--start", required=True, help="window start, ISO 8601 UTC")
-    parser.add_argument("--end", required=True, help="window end, ISO 8601 UTC")
+    parser.add_argument("--start", help="window start, ISO 8601 UTC")
+    parser.add_argument("--end", help="window end, ISO 8601 UTC")
+    parser.add_argument("--id", action="append", default=[], help="fetch this game id instead of a window; repeatable")
     parser.add_argument("--limit", type=int, default=200)
     parser.add_argument("--type", help="game type filter: Public, Private, Singleplayer")
     parser.add_argument("--mode", help='game mode filter: "Free For All" or "Team"')
@@ -121,6 +141,17 @@ def main(argv: list[str]) -> int:
     exclude = args.exclude_day if args.exclude_day is not None else DEFAULT_EXCLUDE_DAYS
     fetcher = Fetcher(http_get, exclude, args.spacing)
     out_dir = Path(args.out)
+    if args.id:
+        failed = 0
+        for game_id in args.id:
+            try:
+                print(f"have {fetch_into(fetcher, game_id, out_dir)}", flush=True)
+            except (PermissionError, subprocess.CalledProcessError, ValueError, KeyError) as error:
+                print(f"failed {game_id}: {error}", file=sys.stderr, flush=True)
+                failed += 1
+        return 1 if failed else 0
+    if not (args.start and args.end):
+        parser.error("--start and --end are required unless --id is given")
     kept = 0
     for summary in fetcher.list_games(args.start, args.end, args.limit, args.type, args.mode):
         if kept >= args.max:

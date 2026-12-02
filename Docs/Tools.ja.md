@@ -11,6 +11,14 @@
 | `Tools/Triage.sh <record>` | このレコードはどこで最初に乖離し、どのフラグが影響するか |
 | `Tools/Bench.py` | 固定のベンチマークレコードで verify と replay はどれだけ速いか (tick/s、ピーク RSS)。[Performance.ja.md](Performance.ja.md) を参照 |
 | `Tools/BuildPgo.sh` | オプトインのプロファイル最適化バイナリ (`target/pgo/release/ofsim`)、0〜8% 高速 |
+| `Tools/Bootstrap.py` | 新しいマシン (OS を問わず) で動く `Cache/` (upstream clone、ベースラインのマップ、CI 用レコード) をどう用意するか |
+| `Tools/CiRecords.py run\|check\|add\|suggest\|coverage` | CI 用レコードマニフェストが全ハッシュを再現するか、各クラスをどのレコードが担うか |
+| `Tools/DiscoverBuilds.py` | 公開ゲームが使うのに `BuildClasses.toml` に無いビルド、より新しいリリースタグはどれか |
+| `Tools/AddBuild.py <tag>...` | 新ビルドがどのクラスに属するか、あるいはどの新クラス (親、変更、リスク) を作るか |
+| `Tools/FetchClassRecords.py <class>...` | クラスのビルドの稼働日からレコードを取得 (Public 優先、足りなければ Singleplayer) |
+| `Tools/FetchRecords.py --id <game>` | ゲーム ID (または時間窓) でレコードを取得。ホールドアウト日は拒否 |
+
+CI、レコードマニフェスト、アップストリームのリリース対応手順: [Ci.ja.md](Ci.ja.md)。
 
 ## ClassDigest
 

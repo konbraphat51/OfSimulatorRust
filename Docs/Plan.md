@@ -58,7 +58,7 @@ Class ids, parents and builds are in [BuildPlan.md](BuildPlan.md) (status column
 | C019 | v0.33.4 | none | 14 of 14 |
 | C020 | v0.33.2, v0.33.3 | no bulk purchase amounts (PR 4640) | 15 of 15 |
 | C021 | v0.33.1 | Doomsday Clock without territory rot (PR 4893): fixed 5 percent troop floor, 6-wave ladder up to 55 percent, no idle on a winner (4953) | 16 of 16 (unexercised: no record enables the clock) |
-| C022 | v0.33.0 | none | 2 of 3 (xQ449cAw fails in the upstream engine too) |
+| C022 | v0.33.0 | none | 2 of 3 (xQ449cAw fails in the upstream engine too). 2026-12-01: 4 more Public records fail at tick 10 in the upstream engine as well; 2 Singleplayer records pass (CI manifest) |
 | C081 | v0.35.0 | PR 5899 nation overhaul (`AiAttackBehavior` retaliation, crown, boat routes, beachheads, bot annexation; nuke strikes and MIRV leak estimate; structures; warship lane clearing; emoji and alliance tweaks; attack relation rule), PR 5907 per-player trade and train spawn boost, PR 5833 emoji window, PR 5805 water graph edges sorted by node pair, PR 5719 train split reconcile, PR 5955 severed-land annexation in `PlayerExecution`, PR 5919 embargo-all skips allies, ranked FFA and clan wars win check | 12 of 12 (Medium and Easy long records; Hard and Impossible code paths unverified) |
 | C082 | v0.35.2 | none (map manifests only) | 32 of 32 |
 | C083 | v0.35.3, v0.35.4 | PR 6087 (tribes pick allied traitors, alliance renewal count), PR 6089 attack retreat order, PR 6016 water nuke mini tiles; the nation AI class split is behaviour-preserving | 20 of 20 |

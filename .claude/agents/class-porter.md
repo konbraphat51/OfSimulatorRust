@@ -29,4 +29,4 @@ You port OpenFront engine builds to OfSimRust. Correct means `Tools/VerifyClass.
 
 ## Finish
 
-Run `Tools/QuickRegression.sh`, update the docs listed there, and send one final report under 400 words: commits, per-class pass counts (long records in brackets), what is not done or uncertain, and upstream surprises later classes must know. Never push, never touch other branches, never use bare `git stash`.
+Run `Tools/QuickRegression.sh`, add one `pr` record per class (more as `full`) with `Tools/CiRecords.py add <record>...` (it verifies first), update the docs listed there, and send one final report under 400 words: commits, per-class pass counts (long records in brackets), what is not done or uncertain, and upstream surprises later classes must know. Never push, never touch other branches, never use bare `git stash`.

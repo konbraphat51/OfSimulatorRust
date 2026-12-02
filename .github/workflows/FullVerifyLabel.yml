@@ -1,0 +1,23 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# Opt-in full record verification for a pull request: add the label `full-verify` (for example to a porting PR or a
+# performance change). Kept apart from CI.yml so unrelated label events never cancel or skip the merge gate.
+name: Full verify (label)
+
+on:
+  pull_request:
+    types: [labeled, synchronize, reopened]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: full-verify-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  hashes:
+    name: Hashes
+    if: contains(github.event.pull_request.labels.*.name, 'full-verify')
+    uses: ./.github/workflows/HashVerify.yml
+    with:
+      tier: full

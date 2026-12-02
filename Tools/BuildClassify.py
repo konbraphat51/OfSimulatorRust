@@ -44,6 +44,33 @@ def git(up, *args):
     return subprocess.run(["git", "-C", up, *args], capture_output=True, text=True, check=True).stdout
 
 
+def tree_files(up, commit):
+    """(simulation file key -> blob sha, map dir -> {file -> blob sha}) of one upstream commit."""
+    files, maps = {}, defaultdict(dict)
+    for line in git(up, "ls-tree", "-r", commit).splitlines():
+        meta, path = line.split("\t", 1)
+        sha = meta.split()[2]
+        if CORE_RE.match(path):
+            key = STRIP_RE.sub("", path)
+            if key in EXCLUDED or key.startswith(EXCLUDED_PREFIX):
+                continue
+            assert key not in files, (commit, key)
+            files[key] = sha
+        else:
+            m = MAP_RE.match(path)
+            if m:
+                maps[m.group(1)][m.group(2)] = sha
+    return files, maps
+
+
+def code_hash(files):
+    """Class hash (16 hex) of a simulation file map: equal hashes mean identical simulation code."""
+    h = hashlib.sha256()
+    for k in sorted(files):
+        h.update(f"{k}\0{files[k]}\n".encode())
+    return h.hexdigest()[:16]
+
+
 def norm_map_dir(name):
     return re.sub(r"[^a-z0-9]", "", name.lower())
 
@@ -61,23 +88,8 @@ def main():
     out = {}
     for c12, recs in builds.items():
         full = git(a.upstream, "rev-parse", c12).strip()
-        files, maps = {}, defaultdict(dict)
-        for line in git(a.upstream, "ls-tree", "-r", full).splitlines():
-            meta, path = line.split("\t", 1)
-            sha = meta.split()[2]
-            if CORE_RE.match(path):
-                key = STRIP_RE.sub("", path)
-                if key in EXCLUDED or key.startswith(EXCLUDED_PREFIX):
-                    continue
-                assert key not in files, (c12, key)
-                files[key] = sha
-            else:
-                m = MAP_RE.match(path)
-                if m:
-                    maps[m.group(1)][m.group(2)] = sha
-        h = hashlib.sha256()
-        for k in sorted(files):
-            h.update(f"{k}\0{files[k]}\n".encode())
+        files, maps = tree_files(a.upstream, full)
+        h = code_hash(files)
         used = sorted({norm_map_dir(r["map"]) for r in recs})
         map_hash = {}
         for m in used:
@@ -98,7 +110,7 @@ def main():
             nvm = None
         tags = git(a.upstream, "tag", "--points-at", full).split()
         date = git(a.upstream, "log", "-1", "--format=%cI", full).strip()
-        out[c12] = dict(full=full, code_hash=h.hexdigest()[:16], files=files, map_hash=map_hash, map_files=maps,
+        out[c12] = dict(full=full, code_hash=h, files=files, map_hash=map_hash, map_files=maps,
                         docker_from=froms, engines=engines, nvmrc=nvm, tags=tags, commit_date=date,
                         n_records=len(recs))
     # Sighting weights: one day split among builds by share of that day's Public samples.
