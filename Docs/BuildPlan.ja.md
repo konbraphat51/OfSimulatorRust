@@ -10,6 +10,7 @@
 - 重みは `Index.csv` (サンプリングした2,088件であり、Publicの全件ではない) から推定: UTCの各日を1とし、その日のPublicサンプル数の比で各ビルドに按分する (Publicが無ければ全サンプル)。全クラス合計は 406 日換算。1日あたりの実ゲーム数はインデックスに無いので、ゲーム数が要るなら日次Public件数を掛ける。
 - ハッシュの生成元: レコードの `turn.hash` はクライアント (ブラウザのワーカー) が計算した値で、サーバーは多数決の値を保存するだけ。v0.34.25まではサーバーはエンジンを実行せず、v0.35.0以降 (PR #5807) は勝者投票が割れたときの判定のためだけにサブプロセスでゲームを再生する (そこでハッシュは書かれない)。
 - V8の調査結果: 全ビルドのDockerfileは `node:24-slim` (V8 13.6) で、そこでは `Math.pow` が既に `std::pow` (プラットフォームのlibm)、exp/log/atan2/sin/cosはfdlibm移植のまま。V8 15.0で全てLLVM libcに切り替わる。ハッシュを作るのはサーバーでなくクライアントなので、重要なのはプレイヤーのブラウザ。Node/V8の節を参照。
+- 2026-12-02: v0.36.2 から v0.36.12 を `Tools/AddBuild.py` で追加した (v0.36.2 は C089 に入り、新クラスは C091 から C094)。上の件数と重みは元の 159 ビルド調査のままで、新クラスの行には重みが無い。
 
 ## 方法
 
@@ -133,6 +134,10 @@
 | C088 | `0211f17b71ef` v0.36.0 | 0.5 / 1 | 100 | C087 | D | 36ファイル; 式/ロジック変更, データ表, AI挙動変更, 経路探索変更. `execution/PlayerExecution.ts` (+594/-885; (top level), PlayerExecution, PlayerExecution.removeClusters); `game/Maps.gen.ts` (+711/-154; GameMapType, MapInfo, MapLayer); `game/RailNetworkImpl.ts` (+568/-110; StationManagerImpl, StationManagerImpl.addStation, StationManagerImpl.removeStation); 他33. PRs: #5650, #5697, #5804, #5865, #5890, #5957 (+68) | 5255 / 4119 (3 rewrite) | high | africa(manifest+map+map16x+map4x), babelmandebstrait(manifest), benelux(manifest), brahmaputra(manifest+map+map16x+map4x) +33 | 移植済み; 12/12 件のサンプルが一致 (長い Public レコード 10 件、5,400〜12,900 ターン; チュートリアルは 1〜33 ターン) |
 | C089 | `bc3e3334c573` v0.36.1 | 2.0 / 4 | 100 | C088 | D | 5ファイル; 式/ロジック変更, 経路探索変更, AI挙動変更, データ表. `execution/PlayerExecution.ts` (+73/-23; PlayerExecution.removeClusters); `pathfinding/spatial/SpatialQuery.ts` (+68/-22; ReachableCache, SpatialQuery.closestShoreByWater, SpatialQuery.findShoreByWater); `execution/nation/NationAttackBehavior.ts` (+56/-4; NationAttackBehavior.canReach); 他2. PRs: #6356, #6359 | 273 / 232 | medium | ottomanempire(manifest), turkiye(manifest), worldinverted(manifest), zealandia(manifest) | 移植済み; 12/12 件のサンプルが一致 (長い Public レコード 8 件、211〜12,900 ターン) |
 | C090 | `adfffd3ab650` v0.34.5 | 0.0 / 0 | 100 | C009 | D | 1ファイル; データ表. `game/Maps.gen.ts` (+6/-6; MapLayer). PRs: #5458, #5475 | 12 / 8 | low | capecod(manifest), centralamerica(manifest), channelislands(manifest), china(manifest) +2 | - |
+| C091 | `295829ac34a4` v0.36.3 | - | - | C089 | D | 1ファイル; 式/ロジック変更. `SharedUtil.ts` (+14/-1; generateID, generateGameID). PRs: #6348, #6358, #6393, #6404, #6406, #6415, #6447 | 15 / 14 | low | - | 移植済み; クライアントのみの変更。6/6 件のサンプルが一致 |
+| C092 | `dd85bcfb8b20` v0.36.4<br>`b863d48df10f` v0.36.5<br>`1d28b8f2595f` v0.36.6<br>`7f10dda6629b` v0.36.7<br>`a9780cf68b5e` v0.36.8<br>`5004a6420d1b` v0.36.9 | - | - | C091 | D | 3ファイル; 式/ロジック変更. `game/GameMapImpl.ts` (+48/-17; noteTerrainEdit, computePristineHash, snapshot); `execution/alliance/AllianceExtensionExecution.ts` (+7/-0; AllianceExtensionExecution.init); `game/GameImpl.ts` (+1/-2; GameImpl.addViewResync). PRs: #6272, #6424 | 73 / 60 | low | - | 移植済み; 79/79 件のサンプルが一致 |
+| C093 | `a7a5bb588f68` v0.36.10 | - | - | C092 | D | 4ファイル; コスメのみ. `CardBackgroundChecks.ts` 新規 (+479/-0); `CardBackgroundAnimation.ts` (+130/-0); `CardTrackers.ts` (+20/-0); `PlayerCardSchemas.ts`. PRs: #6466, #6495, #6496, #6497, #6499, #6504, #6578, #6593, #6595, #6601 | 696 / 0 | high (規模のみ。シミュレーションの変更なし) | - | 移植済み; 35/35 件のサンプルが一致 |
+| C094 | `29a5c4119ae3` v0.36.11<br>`0d75e74445e7` v0.36.12 | - | - | C093 | D | 3ファイル; データ表. `game/Maps.gen.ts` (+7/-14; MapLayer); `CardTrackers.ts` (+19/-4); `PlayerCardSchemas.ts`. PRs: #6462, #6623, #6625 | 60 / 45 | low | china(manifest), hongkong(manifest, map), losangeles(manifest, map), qingchina(manifest) | 移植済み; 43/43 件のサンプルが一致 |
 
 ## 大規模な書き直し (並置実装を推奨)
 

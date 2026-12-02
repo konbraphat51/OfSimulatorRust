@@ -10,6 +10,7 @@ Responsibility: lists the upstream OpenFront builds (record `gitCommit`) observe
 - Tags: exact tags pointing at the commit (`git tag --points-at`); otherwise the nearest tag (`git describe`) and the first tag containing it. "On main" is `git merge-base --is-ancestor <commit> origin/main` (release-branch tags are usually not ancestors of main).
 - PRNG / DetMath: read from the commit's tree (`PseudoRandom.ts` mentions sfc32 or seedrandom; `DetMath.ts` exists). File paths moved in the monorepo split (upstream e82286146), so the tree was searched by file name.
 - Columns: records = total (Public/Other; FFA/Team).
+- Builds v0.36.2 to v0.36.12 (rows after v0.36.1) were added on 2026-12-02 from targeted fetches (`Tools/FetchClassRecords.py`, `Tools/FetchRecords.py`), not from the two-window sampling, so their record counts are not comparable with the rows above.
 
 ## Findings
 
@@ -185,3 +186,14 @@ Responsibility: lists the upstream OpenFront builds (record `gitCommit`) observe
 | `09aa423bceb9` | v0.35.14 | 2026-11-07 | 2026-11-09 | 16 (5P/11O; 13F/3T) | sfc32 | yes | not on main |
 | `0211f17b71ef` | v0.36.0 | 2026-11-09 | 2026-11-09 | 3 (1P/2O; 2F/1T) | sfc32 | yes |  |
 | `bc3e3334c573` | v0.36.1 | 2026-11-10 | 2026-11-11 | 8 (4P/4O; 6F/2T) | sfc32 | yes | not on main |
+| `8b5d071eed95` | v0.36.2 | 2026-11-12 | 2026-11-16 | 20 (20P/0O; 12F/8T) | sfc32 | yes | not on main |
+| `295829ac34a4` | v0.36.3 | 2026-11-17 | 2026-11-18 | 6 (6P/0O; 3F/3T) | sfc32 | yes | not on main |
+| `dd85bcfb8b20` | v0.36.4 | - | - | 0 | sfc32 | yes | not on main; not seen yet |
+| `b863d48df10f` | v0.36.5 | 2026-11-20 | 2026-11-21 | 20 (20P/0O; 17F/3T) | sfc32 | yes | not on main |
+| `1d28b8f2595f` | v0.36.6 | 2026-11-21 | 2026-11-22 | 14 (14P/0O; 12F/2T) | sfc32 | yes | not on main |
+| `7f10dda6629b` | v0.36.7 | 2026-11-22 | 2026-11-25 | 7 (7P/0O; 5F/2T) | sfc32 | yes | not on main |
+| `a9780cf68b5e` | v0.36.8 | 2026-11-25 | 2026-11-26 | 2 (2P/0O; 1F/1T) | sfc32 | yes | not on main |
+| `5004a6420d1b` | v0.36.9 | 2026-11-26 | 2026-12-01 | 36 (34P/2O; 24F/12T) | sfc32 | yes | not on main |
+| `a7a5bb588f68` | v0.36.10 | 2026-12-01 | 2026-12-01 | 35 (33P/2O; 31F/4T) | sfc32 | yes | not on main |
+| `29a5c4119ae3` | v0.36.11 | 2026-12-01 | 2026-12-02 | 43 (41P/2O; 33F/10T) | sfc32 | yes | not on main |
+| `0d75e74445e7` | v0.36.12 | - | - | 0 | sfc32 | yes | not on main; not seen yet |
