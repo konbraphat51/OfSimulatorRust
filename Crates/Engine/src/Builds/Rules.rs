@@ -67,6 +67,8 @@ pub enum Change {
     TribeMapData36,
     /// v0.36.1: tribe themes of four more maps (Ottoman Empire, Turkiye, World Inverted, Zealandia).
     TribeMapData361,
+    /// PR 6462 (v0.36.11): China and Qing China use the new `china` tribe theme; Los Angeles custom tribes redone.
+    TribeMapData6462,
     /// v0.36.0: nation warships keep nuke gold, invasions may dip into it, and the enemy fleet must outnumber ours.
     NationWarshipSpareGold36,
     /// PR 4429: nations skip ports on lakes below 3000 water tiles (not on Easy).
