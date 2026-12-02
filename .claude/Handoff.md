@@ -19,6 +19,13 @@ Written 2026-11-14 for any later session that extends the simulator (new upstrea
 - Not yet supported at this date: v0.36.2 (same code hash as C089; `AddBuild.py` adds it without porting) and v0.36.3 to v0.36.10 (new classes under C089; v0.36.9 `5004a6420d1b` is live in public games). `AddBuild.py --dry-run` estimates 15 to 88 changed lines for v0.36.3 to v0.36.9 and 784 lines (risk high) for v0.36.10.
 - `ofsim info <record>...` prints class, port status, map key, turns and recorded hash count.
 
+## Update 2026-12-02: v0.36.2 to v0.36.12
+
+- Supported: v0.36.2 joins C089; new classes C091 (v0.36.3, client only), C092 (v0.36.4 to v0.36.9, `AllianceExtensionWindow6272`), C093 (v0.36.10, cosmetics only), C094 (v0.36.11 and v0.36.12, `TribeMapData6462` with `mapsV3611` in `data/TribeNames.json`). All sampled records pass; CI manifest has a `pr` record per new class and a `full` record per new build with records.
+- No record yet of v0.36.4 (`dd85bcfb8b20`) or v0.36.12 (`0d75e74445e7`); both share code hashes with classes that pass. v0.37.0-beta1 (`346f12b5cfd2`) was left out on the user's request.
+- The `TribeMapData6462` flag is not exercised by any record yet: a Qing China record of v0.36.11 passes with it on and off, so names alone do not change its hashes; the port follows the upstream data exactly.
+- The cloud environment needs `api.openfront.io` in its allowed hosts to fetch records.
+
 ## Read first
 
 1. `Docs/Architecture.md`: binding porting rules, variant naming (`<Name>V<NN>.rs`, `V<NN>Beta` for pre-releases, shared traits for identical AI code).
@@ -113,6 +120,6 @@ Written 2026-11-14 for any later session that extends the simulator (new upstrea
   - C076 and C077: records replay but carry no hashes. C078: one hash compared.
   - Hard and Impossible nation play in FFA (C040 differential runs once found a latent divergence).
   - Classes without long records: C036, C039, C045, C047 and C048.
-- **v0.36.2 and later**: see "Update 2026-12-01" above.
+- **v0.36.2 and later**: supported, see "Update 2026-12-02" above. v0.37.x is next.
 - **Upstream tracer for v0.25 and v0.26 builds** needs `miniMapBin` served by `Reference/EngineSupport.ts` (old map layout `mini_map.bin`).
 - **Performance:** the 10x-upstream goal is not reached. Remaining hot spots (ranked in `Docs/Performance.md`): the attack conquest loop (about half the time), `PlayerExecution` clusters, water paths, Legacy28 A*.
