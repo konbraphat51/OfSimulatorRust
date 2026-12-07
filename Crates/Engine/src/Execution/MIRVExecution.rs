@@ -9,7 +9,7 @@ use crate::Core::Util::simple_hash;
 use crate::Execution::Execution::Execution;
 use crate::Execution::NukeExecution::NukeExecution;
 use crate::Game::Game::{SmallId, Tick, UnitId, UnitParams, UnitType};
-use crate::Game::GameImpl::GameImpl;
+use crate::Game::GameImpl::{GameImpl, PendingBomb, PendingBombCell};
 use crate::Game::GameMap::TileRef;
 use crate::Pathfinding::Legacy28::PathFinding::ParabolaPathFinder;
 use crate::Pathfinding::Line::DistanceBasedBezierCurve;
@@ -17,7 +17,7 @@ use crate::Pathfinding::PathFinderParabola::{
     ParabolaOptions, ParabolaUniversalPathFinder, get_parabola_control_points,
 };
 use crate::Pathfinding::Types::PathResult;
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
 const MATH_SCALE: f64 = 100.0;
@@ -38,6 +38,9 @@ const GRID_WIDTH: i32 = (RANGE * 2.0 / MINIMUM_SPREAD).ceil() as i32 + 2;
 struct SharedNuke(Rc<RefCell<NukeExecution>>);
 
 impl Execution for SharedNuke {
+    fn on_added(&mut self, game: &mut GameImpl) {
+        self.0.borrow_mut().on_added(game);
+    }
     fn init(&mut self, game: &mut GameImpl, ticks: Tick) {
         self.0.borrow_mut().init(game, ticks);
     }
@@ -54,6 +57,8 @@ impl Execution for SharedNuke {
 
 /// The MIRV carrier: flies to the separation point, then releases up to 350 warheads.
 pub struct MirvExecution {
+    /// Pending-bomb cell listed by the game (v0.37 nations), set once the launch joins the list.
+    pending: Option<PendingBombCell>,
     active: bool,
     nuke: Option<UnitId>,
     base_x: f64,
@@ -87,6 +92,7 @@ impl MirvExecution {
     /// `new MirvExecution(player, dst)`.
     pub fn new(player: SmallId, dst: TileRef) -> Self {
         Self {
+            pending: None,
             active: true,
             nuke: None,
             base_x: 0.0,
@@ -685,37 +691,23 @@ impl MirvExecution {
     }
 }
 
-impl Execution for MirvExecution {
-    fn init(&mut self, game: &mut GameImpl, _ticks: Tick) {
-        self.random = PseudoRandom::for_rules(
-            game.config().rules(),
-            game.ticks() as f64 + simple_hash(game.player(self.player).id()) as f64,
-        );
-        self.target_player = game.owner_id(self.dst);
-        self.base_x = game.x(self.dst) as f64;
-        self.base_y = game.y(self.dst) as f64;
-        self.staged_targets = vec![self.dst];
-        if Self::grid_rules(game) {
-            self.bounds = [
-                f64::max(0.0, self.base_x - RANGE) as i32,
-                f64::min(game.width() as f64 - 1.0, self.base_x + RANGE) as i32,
-                f64::max(0.0, self.base_y - RANGE) as i32,
-                f64::min(game.height() as f64 - 1.0, self.base_y + RANGE) as i32,
-            ];
-            self.build_overlap_grid(game);
-        }
-        self.v28 = game.has(Change::LegacyProjectiles28);
-        if self.v28 {
-            self.init_v28(game);
-            return;
-        }
-        self.legacy = !game.has(Change::MirvNormalize5188);
-        if self.legacy {
-            self.init_legacy(game);
+impl MirvExecution {
+    /// `pendingBomb()`: the bomb this launch will spawn on its first tick, until it does.
+    pub fn pending_bomb(&self) -> Option<PendingBomb> {
+        (self.active && self.nuke.is_none()).then_some(PendingBomb {
+            owner: self.player,
+            tile: self.dst,
+            unit_type: UnitType::MIRV,
+        })
+    }
+
+    fn sync_pending(&self) {
+        if let Some(cell) = &self.pending {
+            cell.set(self.pending_bomb());
         }
     }
 
-    fn tick(&mut self, game: &mut GameImpl, _ticks: Tick) {
+    fn tick_body(&mut self, game: &mut GameImpl, _ticks: Tick) {
         if self.v28 {
             self.tick_v28(game);
             return;
@@ -829,6 +821,50 @@ impl Execution for MirvExecution {
             game.unit_mut(nuke).delete(Some(false), None);
             self.active = false;
         }
+    }
+}
+
+impl Execution for MirvExecution {
+    fn on_added(&mut self, game: &mut GameImpl) {
+        if game.has(Change::NationNukes6518) {
+            let cell: PendingBombCell = Rc::new(Cell::new(self.pending_bomb()));
+            game.register_pending_bomb(&cell);
+            self.pending = Some(cell);
+        }
+    }
+
+    fn init(&mut self, game: &mut GameImpl, _ticks: Tick) {
+        self.random = PseudoRandom::for_rules(
+            game.config().rules(),
+            game.ticks() as f64 + simple_hash(game.player(self.player).id()) as f64,
+        );
+        self.target_player = game.owner_id(self.dst);
+        self.base_x = game.x(self.dst) as f64;
+        self.base_y = game.y(self.dst) as f64;
+        self.staged_targets = vec![self.dst];
+        if Self::grid_rules(game) {
+            self.bounds = [
+                f64::max(0.0, self.base_x - RANGE) as i32,
+                f64::min(game.width() as f64 - 1.0, self.base_x + RANGE) as i32,
+                f64::max(0.0, self.base_y - RANGE) as i32,
+                f64::min(game.height() as f64 - 1.0, self.base_y + RANGE) as i32,
+            ];
+            self.build_overlap_grid(game);
+        }
+        self.v28 = game.has(Change::LegacyProjectiles28);
+        if self.v28 {
+            self.init_v28(game);
+            return;
+        }
+        self.legacy = !game.has(Change::MirvNormalize5188);
+        if self.legacy {
+            self.init_legacy(game);
+        }
+    }
+
+    fn tick(&mut self, game: &mut GameImpl, ticks: Tick) {
+        self.tick_body(game, ticks);
+        self.sync_pending();
     }
 
     fn is_active(&self) -> bool {

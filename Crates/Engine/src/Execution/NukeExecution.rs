@@ -13,15 +13,19 @@ use crate::Core::PseudoRandom::PseudoRandom;
 use crate::Execution::Execution::Execution;
 use crate::Execution::NukeAlliance::{list_nuke_break_alliance, list_nuke_break_ally_legacy};
 use crate::Game::Game::{SmallId, Tick, TrajectoryTile, UnitId, UnitParams, UnitType};
-use crate::Game::GameImpl::GameImpl;
+use crate::Game::GameImpl::{GameImpl, PendingBomb, PendingBombCell};
 use crate::Game::GameMap::{GameMapImpl, TileRef};
 use crate::Pathfinding::PathFinderParabola::{
     BouncingParabolaPathFinder, ParabolaOptions, ParabolaUniversalPathFinder,
 };
 use crate::Pathfinding::Types::PathResult;
+use std::cell::Cell;
+use std::rc::Rc;
 
 /// Flight and detonation of one nuke.
 pub struct NukeExecution {
+    /// Pending-bomb cell listed by the game (v0.37 nations), set once the launch joins the list.
+    pending: Option<PendingBombCell>,
     active: bool,
     nuke_type: UnitType,
     player: SmallId,
@@ -50,6 +54,7 @@ impl NukeExecution {
         rocket_direction_up: Option<bool>,
     ) -> Self {
         Self {
+            pending: None,
             active: true,
             nuke_type,
             player,
@@ -73,6 +78,7 @@ impl NukeExecution {
     /// `cancel()`: stops the execution and retires a still-flying nuke.
     pub fn cancel(&mut self, game: &mut GameImpl) {
         self.active = false;
+        self.sync_pending();
         if let Some(nuke) = self.nuke
             && game.unit_any(nuke).is_active()
         {
@@ -453,31 +459,23 @@ impl NukeExecution {
     }
 }
 
-impl Execution for NukeExecution {
-    fn init(&mut self, game: &mut GameImpl, _ticks: Tick) {
-        if self.speed == -1.0 {
-            self.speed = game.config().nuke_speed(self.nuke_type);
-        }
-        let standard_warheads = game.has(Change::MirvWarheadsStandard4706);
-        let options = ParabolaOptions {
-            increment: Some(self.speed),
-            distance_based_height: (!standard_warheads)
-                .then_some(self.nuke_type != UnitType::MIRVWarhead),
-            direction_up: Some(self.rocket_direction_up),
-            legacy_curve: !game.has(Change::MirvNormalize5188),
-            legacy_reset: !game.has(Change::SamTargetingFixes4770),
-            ..Default::default()
-        };
-        let bounces = game.has(Change::BouncingNukes30)
-            && PseudoRandom::for_rules(game.config().rules(), game.ticks() as f64).chance(6.0);
-        if bounces {
-            self.bouncing = Some(BouncingParabolaPathFinder::new(options));
-        } else {
-            self.path_finder = ParabolaUniversalPathFinder::new(options);
+impl NukeExecution {
+    /// `pendingBomb()`: the bomb this launch will spawn on its first tick, until it does.
+    pub fn pending_bomb(&self) -> Option<PendingBomb> {
+        (self.active && self.nuke.is_none()).then_some(PendingBomb {
+            owner: self.player,
+            tile: self.dst,
+            unit_type: self.nuke_type,
+        })
+    }
+
+    fn sync_pending(&self) {
+        if let Some(cell) = &self.pending {
+            cell.set(self.pending_bomb());
         }
     }
 
-    fn tick(&mut self, game: &mut GameImpl, _ticks: Tick) {
+    fn tick_body(&mut self, game: &mut GameImpl, _ticks: Tick) {
         let Some(nuke) = self.nuke else {
             // v0.27.10: a given source tile is used as is, without asking `canBuild`.
             let preset_src = if game.has(Change::NukeSrcFirst27) {
@@ -591,6 +589,44 @@ impl Execution for NukeExecution {
             }
             PathResult::NotFound => {}
         }
+    }
+}
+
+impl Execution for NukeExecution {
+    fn on_added(&mut self, game: &mut GameImpl) {
+        if game.has(Change::NationNukes6518) {
+            let cell: PendingBombCell = Rc::new(Cell::new(self.pending_bomb()));
+            game.register_pending_bomb(&cell);
+            self.pending = Some(cell);
+        }
+    }
+
+    fn init(&mut self, game: &mut GameImpl, _ticks: Tick) {
+        if self.speed == -1.0 {
+            self.speed = game.config().nuke_speed(self.nuke_type);
+        }
+        let standard_warheads = game.has(Change::MirvWarheadsStandard4706);
+        let options = ParabolaOptions {
+            increment: Some(self.speed),
+            distance_based_height: (!standard_warheads)
+                .then_some(self.nuke_type != UnitType::MIRVWarhead),
+            direction_up: Some(self.rocket_direction_up),
+            legacy_curve: !game.has(Change::MirvNormalize5188),
+            legacy_reset: !game.has(Change::SamTargetingFixes4770),
+            ..Default::default()
+        };
+        let bounces = game.has(Change::BouncingNukes30)
+            && PseudoRandom::for_rules(game.config().rules(), game.ticks() as f64).chance(6.0);
+        if bounces {
+            self.bouncing = Some(BouncingParabolaPathFinder::new(options));
+        } else {
+            self.path_finder = ParabolaUniversalPathFinder::new(options);
+        }
+    }
+
+    fn tick(&mut self, game: &mut GameImpl, ticks: Tick) {
+        self.tick_body(game, ticks);
+        self.sync_pending();
     }
 
     fn is_active(&self) -> bool {
