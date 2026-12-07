@@ -79,7 +79,11 @@ impl Execution for DonateGoldExecution {
     }
 
     fn tick(&mut self, game: &mut GameImpl, ticks: Tick) {
-        let gold = self.gold.expect("not initialized");
+        let mut gold = self.gold.expect("not initialized");
+        if game.has(Change::DonationActualBalance6523) {
+            gold = gold.min(game.player(self.sender).gold());
+            self.gold = Some(gold);
+        }
         let recipient = self.recipient.expect("recipient set in init");
         if game.player(self.sender).can_donate_gold(recipient)
             && game.player_mut(self.sender).donate_gold(recipient, gold)

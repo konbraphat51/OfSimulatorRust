@@ -634,9 +634,11 @@ mod tests {
                     check_f(c.trade_ship_short_range_debuff(), want, &ctx)
                 }
                 "mirvNormalizeTargetTicks" => check_f(c.mirv_normalize_target_ticks(), want, &ctx),
-                "nukeAllianceBreakThreshold" => {
-                    check_f(c.nuke_alliance_break_threshold(), want, &ctx)
-                }
+                "nukeAllianceBreakThreshold" => check_f(
+                    c.nuke_alliance_break_threshold(UnitType::AtomBomb),
+                    want,
+                    &ctx,
+                ),
                 "defaultNukeTargetableRange" => {
                     check_f(c.default_nuke_targetable_range(), want, &ctx)
                 }

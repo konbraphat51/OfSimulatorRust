@@ -176,7 +176,7 @@ impl NukeExecution {
                 attacked.insert(owner, prev + 1.0);
             }
         }
-        let threshold = game.config().nuke_alliance_break_threshold();
+        let threshold = game.config().nuke_alliance_break_threshold(nuke_type);
         let entries: Vec<(SmallId, f64)> = attacked.iter().map(|(&p, &n)| (p, n)).collect();
         for (attacked_player, tiles_destroyed) in entries {
             if tiles_destroyed > threshold && nuke_type != UnitType::MIRVWarhead {
@@ -214,14 +214,14 @@ impl NukeExecution {
                 self.player,
                 self.dst,
                 magnitude,
-                game.config().nuke_alliance_break_threshold(),
+                game.config().nuke_alliance_break_threshold(nuke_type),
             )
         } else {
             list_nuke_break_alliance(
                 game,
                 self.dst,
                 magnitude,
-                game.config().nuke_alliance_break_threshold(),
+                game.config().nuke_alliance_break_threshold(nuke_type),
             )
         };
 

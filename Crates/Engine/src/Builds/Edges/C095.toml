@@ -1,0 +1,10 @@
+# Changes class C095 adds to / removes from its parent (parent: BuildClasses.toml).
+add = [
+  "TribeMapData37",
+  "TrainSpawnMidpoint6348",
+  "NukeBetrayalThreshold6545",
+  "DonationActualBalance6523",
+  "TransportFloorTroops6524",
+  "DeleteUnitStructuresOnly6525",
+]
+remove = []

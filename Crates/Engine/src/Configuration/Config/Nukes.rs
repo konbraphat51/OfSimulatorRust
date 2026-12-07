@@ -34,9 +34,15 @@ impl Config {
         }
     }
 
-    /// Damage to an alliance that triggers breaking it.
-    pub fn nuke_alliance_break_threshold(&self) -> f64 {
-        100.0
+    /// Damage to an alliance that triggers breaking it (weighted tiles of the ally's territory a nuke covers).
+    pub fn nuke_alliance_break_threshold(&self, unit_type: UnitType) -> f64 {
+        if !self.rules.has(Change::NukeBetrayalThreshold6545) {
+            100.0
+        } else if unit_type == UnitType::HydrogenBomb {
+            1000.0
+        } else {
+            150.0
+        }
     }
 
     /// `defaultNukeSpeed()`.

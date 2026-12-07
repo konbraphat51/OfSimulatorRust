@@ -70,9 +70,13 @@ impl Execution for DonateTroopsExecution {
     }
 
     fn tick(&mut self, game: &mut GameImpl, _ticks: Tick) {
-        let troops = self.troops.expect("not initialized");
+        let mut troops = self.troops.expect("not initialized");
         let recipient = self.recipient.expect("recipient set in init");
         let min_troops = self.min_troops_for_relation_update(game, recipient);
+        if game.has(Change::DonationActualBalance6523) {
+            troops = troops.min(game.player(self.sender).troops()).floor();
+            self.troops = Some(troops);
+        }
         if game.player(self.sender).can_donate_troops(recipient)
             && game
                 .player_mut(self.sender)
