@@ -88,7 +88,7 @@ impl AllianceRequestExecution {
                         t,
                         game.config().nuke_magnitudes(unit_type),
                         &[other],
-                        game.config().nuke_alliance_break_threshold(),
+                        game.config().nuke_alliance_break_threshold(unit_type),
                     ) {
                         continue;
                     }

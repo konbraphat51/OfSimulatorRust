@@ -8,7 +8,9 @@ use crate::Execution::Alliance::AllianceRequestExecution::AllianceRequestExecuti
 use crate::Execution::Nation::NationEmojiBehavior::{
     NationEmojiBehavior, emoji_confused, emoji_handshake, emoji_love, emoji_scared_of_threat,
 };
-use crate::Execution::Nation::NationUtils::{find_juiciest_target, find_runaway_leader};
+use crate::Execution::Nation::NationUtils::{
+    find_juiciest_target, find_land_leader, find_runaway_leader,
+};
 use crate::Execution::Nation::{Shared, SharedRandom};
 use crate::Game::Game::{Difficulty, EmojiRecipient, GameMode, PlayerType, Relation, SmallId};
 use crate::Game::GameImpl::GameImpl;
@@ -148,6 +150,10 @@ impl NationAllianceBehavior {
         if game.has(Change::NationsLikeHumans5899) && find_runaway_leader(game) == Some(other) {
             return false;
         }
+        // Hard and Impossible ally with the land leader only out of friendship, not out of fear or as equals.
+        if game.has(Change::NationRebalance6590) && self.is_guarded_land_leader(game, other) {
+            return self.is_alliance_partner_friendly(game, other);
+        }
         // Check whether the other player is a threat before looking at the relation.
         if self.is_alliance_partner_threat(game, other) {
             if !is_response && self.chance(6.0) {
@@ -180,6 +186,12 @@ impl NationAllianceBehavior {
             return true;
         }
         self.is_alliance_partner_similarly_strong(game, other)
+    }
+
+    fn is_guarded_land_leader(&self, game: &GameImpl, other: SmallId) -> bool {
+        let difficulty = game.config().game_config().difficulty;
+        (difficulty == Difficulty::Hard || difficulty == Difficulty::Impossible)
+            && find_land_leader(game) == Some(other)
     }
 
     fn has_too_many_alliances(&self, game: &GameImpl, other: SmallId) -> bool {

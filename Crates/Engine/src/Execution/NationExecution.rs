@@ -120,7 +120,9 @@ impl NationExecution {
             player,
             emoji.clone(),
         )));
-        let warship = NationWarshipBehavior::new(random.clone(), game, player, emoji.clone());
+        let structure = NationStructureBehavior::new(random.clone(), game, player);
+        let mut warship = NationWarshipBehavior::new(random.clone(), game, player, emoji.clone());
+        warship.set_nuke_fund(structure.nuke_fund());
         let attack = Rc::new(RefCell::new(AiAttackBehavior::new(
             random.clone(),
             player,
@@ -132,7 +134,6 @@ impl NationExecution {
         )));
         let nuke =
             NationNukeBehavior::new(random.clone(), game, player, attack.clone(), emoji.clone());
-        let structure = NationStructureBehavior::new(random.clone(), game, player);
         self.behaviors = Some(Behaviors {
             emoji,
             mirv,

@@ -3,7 +3,7 @@
 //! Upstream: OpenFrontIO (© OpenFront and Contributors), translated to Rust.
 
 use super::NationBehaviorPorts::{Decision, DecisionLog, EmojiPort};
-use super::NationUtils::rand_territory_tile_array;
+use super::NationUtils::{rand_territory_tile_array, runaway_leader_to_nuke};
 use super::SharedRandom;
 use crate::Builds::Rules::Change;
 use crate::Core::PseudoRandom::PseudoRandom;
@@ -101,8 +101,27 @@ pub fn mirv_gets_through(game: &GameImpl, attacker: SmallId, target: SmallId) ->
     min_leak_share == 0.0 || mirv_leak_share(game, attacker, target) >= min_leak_share
 }
 
-/// `isMirvWorthSavingFor(game, player)`: a MIRV would get through at the land or city leader.
+/// `isMirvWorthSavingFor(game, player)`: a MIRV would get through at the land or city leader; from PR 6590 Easy
+/// saves up whenever anyone could be MIRVed, the others while one would hit the denial target or land leader.
 pub fn is_mirv_worth_saving_for(game: &GameImpl, player: SmallId) -> bool {
+    if game.has(Change::NationRebalance6590) {
+        let targets = valid_mirv_targets(game, player);
+        if game.config().game_config().difficulty == Difficulty::Easy {
+            return !targets.is_empty();
+        }
+        let mut land_leader: Option<SmallId> = None;
+        for p in targets {
+            if land_leader
+                .is_none_or(|l| game.player(p).num_tiles_owned() > game.player(l).num_tiles_owned())
+            {
+                land_leader = Some(p);
+            }
+        }
+        let target = victory_denial_target(game, player).or(land_leader);
+        return target.is_some_and(|t| {
+            is_big_enough_for_mirv(game, player, t) && mirv_gets_through(game, player, t)
+        });
+    }
     let mut land_leader: Option<SmallId> = None;
     let mut city_leader: Option<SmallId> = None;
     for p in valid_mirv_targets(game, player) {
@@ -123,6 +142,85 @@ pub fn is_mirv_worth_saving_for(game: &GameImpl, player: SmallId) -> bool {
         return true;
     }
     city_leader.is_some_and(|c| Some(c) != land_leader && mirv_gets_through(game, player, c))
+}
+
+/// Whole percent of the land without fallout from which nations MIRV a player or team to deny the win (PR 6590).
+fn victory_denial_threshold_percent_v37(difficulty: Difficulty) -> f64 {
+    match difficulty {
+        Difficulty::Easy => 70.0,
+        Difficulty::Medium => 60.0,
+        Difficulty::Hard => 50.0,
+        Difficulty::Impossible => 35.0,
+    }
+}
+
+/// `victoryDenialTarget(game, player)`: the player with the most land over the victory denial threshold, or a
+/// team's biggest member by the team's land (PR 6590).
+pub fn victory_denial_target(game: &GameImpl, player: SmallId) -> Option<SmallId> {
+    let land = game.num_land_tiles() - game.num_tiles_with_fallout();
+    if land <= 0.0 {
+        return None;
+    }
+    let scaled_threshold =
+        land * victory_denial_threshold_percent_v37(game.config().game_config().difficulty);
+    // Team -> (tiles, biggest member), in first-seen order.
+    let mut teams: Vec<(String, f64, SmallId)> = Vec::new();
+    for p in game.players() {
+        let Some(team) = game.player(p).team().cloned() else {
+            continue;
+        };
+        let tiles = game.player(p).num_tiles_owned() as f64;
+        match teams.iter_mut().find(|(t, _, _)| *t == team) {
+            None => teams.push((team, tiles, p)),
+            Some(entry) => {
+                entry.1 += tiles;
+                if tiles > game.player(entry.2).num_tiles_owned() as f64 {
+                    entry.2 = p;
+                }
+            }
+        }
+    }
+    let mut best: Option<SmallId> = None;
+    let mut best_tiles = 0.0;
+    for p in valid_mirv_targets(game, player) {
+        let team = game.player(p).team().cloned();
+        let entry = team.and_then(|team| teams.iter().find(|(t, _, _)| *t == team));
+        if let Some(&(_, _, biggest)) = entry
+            && biggest != p
+        {
+            continue;
+        }
+        let tiles = entry.map_or(game.player(p).num_tiles_owned() as f64, |e| e.1);
+        if tiles * 100.0 >= scaled_threshold && tiles > best_tiles {
+            best = Some(p);
+            best_tiles = tiles;
+        }
+    }
+    best
+}
+
+/// Least land a MIRV target needs, as a share of what the hydrogen bombs its price buys would blast (PR 6518).
+fn min_mirv_target_land_share(difficulty: Difficulty) -> f64 {
+    match difficulty {
+        Difficulty::Easy => 0.0,
+        Difficulty::Medium => 0.1,
+        Difficulty::Hard | Difficulty::Impossible => 0.2,
+    }
+}
+
+/// `isBigEnoughForMirv(game, player, target)`: the target owns enough land for what a MIRV costs; Easy does not check.
+fn is_big_enough_for_mirv(game: &GameImpl, player: SmallId, target: SmallId) -> bool {
+    let config = game.config();
+    let share = min_mirv_target_land_share(config.game_config().difficulty);
+    let hydro_cost = game.player(player).unit_cost(UnitType::HydrogenBomb, 0);
+    if share == 0.0 || hydro_cost == 0 {
+        return true;
+    }
+    let mirv_cost = game.player(player).unit_cost(UnitType::MIRV, 0);
+    let hydros = mirv_cost as f64 / hydro_cost as f64;
+    let outer = config.nuke_magnitudes(UnitType::HydrogenBomb).outer;
+    game.player(target).num_tiles_owned() as f64
+        >= share * hydros * std::f64::consts::PI * outer.powi(2)
 }
 
 fn valid_mirv_targets(game: &GameImpl, player: SmallId) -> Vec<SmallId> {
@@ -255,14 +353,25 @@ impl NationMIRVBehavior {
             return true;
         }
 
-        if let Some(target) = self.select_victory_denial_target(game)
+        let rebalanced = game.has(Change::NationRebalance6590);
+        let denial = if rebalanced {
+            victory_denial_target(game, self.player)
+        } else {
+            self.select_victory_denial_target(game)
+        };
+        if let Some(target) = denial
             && self.is_worth_mirving(game, target, v2)
         {
             self.maybe_send_mirv(game, target);
             return true;
         }
 
-        if let Some(target) = self.select_steamroll_stop_target(game)
+        let leader = if rebalanced {
+            runaway_leader_to_nuke(game, self.player)
+        } else {
+            self.select_steamroll_stop_target(game)
+        };
+        if let Some(target) = leader
             && self.is_worth_mirving(game, target, v2)
         {
             self.maybe_send_mirv(game, target);
@@ -282,6 +391,8 @@ impl NationMIRVBehavior {
 
     fn is_worth_mirving(&self, game: &GameImpl, target: SmallId, v2: bool) -> bool {
         (!game.has(Change::NationBehaviorUpdate3246) || !self.was_recently_mirved(game, target))
+            && (!game.has(Change::NationNukes6518)
+                || is_big_enough_for_mirv(game, self.player, target))
             && (!v2 || mirv_gets_through(game, self.player, target))
     }
 

@@ -161,7 +161,15 @@ impl Execution for TransportShipExecution {
         let troops = self
             .troops
             .unwrap_or_else(|| game.config().boat_attack_amount(attacker_troops));
-        let troops = troops.min(attacker_troops);
+        let mut troops = troops.min(attacker_troops);
+        if game.has(Change::TransportFloorTroops6524) {
+            troops = troops.floor();
+            self.troops = Some(troops);
+            if troops <= 0.0 {
+                self.active = false;
+                return;
+            }
+        }
         self.troops = Some(troops);
 
         self.dst = target_transport_tile(game, self.attacker, self.tile_ref);

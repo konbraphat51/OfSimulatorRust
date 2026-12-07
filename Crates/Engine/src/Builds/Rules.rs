@@ -43,6 +43,12 @@ pub enum Change {
     ShuffleArrayStopsAtOne2046,
 
     // ---- Nation, tribe and bot AI ----
+    /// PR 6518: smarter nation nukes (incoming bombs, salvo budget), SAM cover and high-gold starts.
+    NationNukes6518,
+    /// PR 6590: rebalanced nations (runaway leader by the field's median, nuke fund, MIRV rework, crush and rich targets, team starts).
+    NationRebalance6590,
+    /// PR 6594: a blockaded nation plans boats to its nearest 20 players only.
+    NationBoatRoutes6594,
     /// PR 5564: Channel Islands gets its custom tribes and the `western` tribe theme.
     ChannelIslandsTribes5564,
     /// PR 5330: smarter betrayal logic for Hard and Impossible nations.
@@ -69,6 +75,10 @@ pub enum Change {
     TribeMapData361,
     /// PR 6462 (v0.36.11): China and Qing China use the new `china` tribe theme; Los Angeles custom tribes redone.
     TribeMapData6462,
+    /// v0.37.0-beta2: tribe themes and custom tribes of California, Tongass, Ukraine and White Sea (new `ukraine` theme).
+    TribeMapData37,
+    /// v0.37.0: tribe themes of Galapagos, Indochina and Valdes Peninsula.
+    TribeMapData370,
     /// v0.36.0: nation warships keep nuke gold, invasions may dip into it, and the enemy fleet must outnumber ours.
     NationWarshipSpareGold36,
     /// PR 4429: nations skip ports on lakes below 3000 water tiles (not on Easy).
@@ -181,6 +191,8 @@ pub enum Change {
     AllianceEmbargoLift6713,
 
     // ---- Nukes, MIRVs, SAMs and silos ----
+    /// PR 6545: a nuke breaks an alliance from 150 weighted tiles (hydrogen bombs 1000) instead of 100.
+    NukeBetrayalThreshold6545,
     /// PR 5525: nukes credit no kill for units of friendly (ally, teammate) owners.
     NukeFriendlyKillNoCredit5525,
     /// PR 5188 and 4927: fixed-point Bezier curve, normalised MIRV flight and staged warheads.
@@ -375,6 +387,8 @@ pub enum Change {
     TrainSpawnRate20V26,
 
     // ---- Trade, trains and rails ----
+    /// PR 6348: the train spawn rate's midpoint moves from 10 to 20 factory levels.
+    TrainSpawnMidpoint6348,
     /// PR 5587: trade ship (230 -> 330) and train (500 -> 560) saturation midpoints.
     SaturationMidpoints5587,
     /// PR 5462: train saturation midpoint 300 -> 500.
@@ -479,6 +493,12 @@ pub enum Change {
     // ---- Other ----
     /// PR 6663: the `crowd_control` intent exists (inert without `gameConfig.crowdControl`; its effects are not ported).
     CrowdControl6663,
+    /// PR 6523: gold and troop donations are capped by the sender's balance when they run.
+    DonationActualBalance6523,
+    /// PR 6524: transport ship troops are floored, and an empty launch is dropped.
+    TransportFloorTroops6524,
+    /// PR 6525: only structures not yet marked for deletion can be deleted.
+    DeleteUnitStructuresOnly6525,
     /// PR 5547 and sibling new-map PRs: tribe themes of Canary Islands, New Zealand, Pulicat Lake.
     NewMapThemes5547,
     /// PR 4640: build and upgrade intents carry an amount (stacked purchases).

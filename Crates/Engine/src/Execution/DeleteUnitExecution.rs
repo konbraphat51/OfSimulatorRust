@@ -40,7 +40,10 @@ impl Execution for DeleteUnitExecution {
             self.active = false;
             return;
         }
-        if !unit.is_active() {
+        if !unit.is_active()
+            || (game.has(Change::DeleteUnitStructuresOnly6525)
+                && (!unit.unit_type.is_structure() || unit.is_marked_for_deletion()))
+        {
             self.active = false;
             return;
         }
@@ -81,7 +84,10 @@ impl Execution for DeleteUnitExecution {
         if !self.active {
             return;
         }
-        if !game.unit_any(unit).is_active() {
+        if !game.unit_any(unit).is_active()
+            || (game.has(Change::DeleteUnitStructuresOnly6525)
+                && !game.unit_any(unit).is_marked_for_deletion())
+        {
             self.active = false;
             return;
         }

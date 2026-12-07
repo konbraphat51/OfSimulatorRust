@@ -9,11 +9,29 @@ impl NationStructureBehavior {
     pub(super) fn maybe_upgrade_structure(
         &mut self,
         game: &mut GameImpl,
+        t: UnitType,
         structures: &[UnitId],
     ) -> bool {
+        if game.has(Change::NationNukes6518) {
+            if t == UnitType::SAMLauncher && Self::is_hard_or_impossible(game) {
+                return self.upgrade_sam(game);
+            }
+            let rooms = self.level_rooms(game, structures);
+            let open: Vec<UnitId> = structures
+                .iter()
+                .zip(&rooms)
+                .filter(|(_, room)| **room > 0.0)
+                .map(|(&s, _)| s)
+                .collect();
+            let Some(best) = self.find_best_structure_to_upgrade(game, &open) else {
+                return false;
+            };
+            let room = rooms[structures.iter().position(|&s| s == best).expect("listed")];
+            return self.upgrade_structure(game, Some(best), room);
+        }
         if game.has(Change::NationsLikeHumans5899) {
             let best = self.find_best_structure_to_upgrade(game, structures);
-            return self.upgrade_structure(game, best);
+            return self.upgrade_structure(game, best, f64::INFINITY);
         }
         if self.get_total_structure_density(game) <= UPGRADE_DENSITY_THRESHOLD {
             return false;
@@ -39,12 +57,14 @@ impl NationStructureBehavior {
         &mut self,
         game: &mut GameImpl,
         structure: Option<UnitId>,
+        max_levels: f64,
     ) -> bool {
         let Some(structure) = structure else {
             return false;
         };
         // canUpgradeUnit was already checked by the caller and is checked again in UpgradeStructureExecution.
         let amount = self.upgrade_amount(game, game.unit_any(structure).unit_type());
+        let amount = (amount as f64).min(max_levels) as u32;
         self.log.queue(
             game,
             self.player,
@@ -70,8 +90,12 @@ impl NationStructureBehavior {
                 self.shared_water_components.is_some(),
             )
         };
-        let max = f64::min(max_upgrades_at_once(difficulty), due);
-        let mut spare = game.player(self.player).gold() - self.get_save_up_target(game);
+        let mut max_at_once = max_upgrades_at_once(difficulty);
+        if game.has(Change::NationNukes6518) {
+            max_at_once = max_at_once.min(MAX_UPGRADE_AMOUNT);
+        }
+        let max = f64::min(max_at_once, due);
+        let mut spare = self.spendable_gold(game) - self.get_save_up_target(game);
         let mut amount = 0.0;
         while amount < max {
             let cost = self.cost_extra(game, t, amount as i64);
@@ -91,33 +115,58 @@ impl NationStructureBehavior {
         if chance == 0.0 || sams.is_empty() {
             return false;
         }
-        let config = game.config();
         for unit in game
             .player(self.player)
             .units_of_types(&SAM_PROTECTED_TYPES)
         {
-            let unit_tile = game.unit_any(unit).tile;
-            let covered = sams.iter().any(|&sam| {
-                let sam_unit = game.unit_any(sam);
-                let range = config.sam_range(sam_unit.level as f64);
-                game.map.euclidean_dist_squared(unit_tile, sam_unit.tile) as f64 <= range * range
-            });
-            if !covered {
+            if !Self::is_covered_by_sam(game, game.unit_any(unit).tile, &sams) {
+                return false;
+            }
+        }
+        if game.has(Change::NationNukes6518) && self.covers_land_with_sams(game) {
+            let samples = rand_territory_tile_array(
+                &mut self.rnd(),
+                game,
+                self.player,
+                SAM_LAND_COVER_SAMPLES,
+            );
+            if samples
+                .iter()
+                .any(|&tile| !Self::is_covered_by_sam(game, tile, &sams))
+            {
                 return false;
             }
         }
         chance == 100.0 || self.rnd().next_int(0.0, 100.0) < chance
     }
 
-    /// The upgradable SAM with the most structure levels in range, i.e. the likeliest nuke target.
-    pub(super) fn sam_protecting_most(&self, game: &GameImpl) -> Option<UnitId> {
+    /// Whether one of the SAMs covers the tile.
+    pub(super) fn is_covered_by_sam(game: &GameImpl, tile: TileRef, sams: &[UnitId]) -> bool {
+        let config = game.config();
+        sams.iter().any(|&sam| {
+            let sam_unit = game.unit_any(sam);
+            let range = config.sam_range(sam_unit.level as f64);
+            game.map.euclidean_dist_squared(tile, sam_unit.tile) as f64 <= range * range
+        })
+    }
+
+    /// The upgradable SAM below `below_level` with the most structure levels in range, i.e. the likeliest nuke target.
+    pub(super) fn sam_protecting_most(&self, game: &GameImpl, below_level: f64) -> Option<UnitId> {
         let config = game.config();
         let protectable = game
             .player(self.player)
             .units_of_types(&SAM_PROTECTED_TYPES);
         let mut best: Option<UnitId> = None;
-        let mut best_levels = -1.0;
+        // With a level cap, skip SAMs that guard nothing.
+        let mut best_levels = if below_level == f64::INFINITY {
+            -1.0
+        } else {
+            0.0
+        };
         for sam in game.player(self.player).units_of(UnitType::SAMLauncher) {
+            if game.unit_any(sam).level as f64 >= below_level {
+                continue;
+            }
             if !game.player(self.player).can_upgrade_unit(sam) {
                 continue;
             }
@@ -240,5 +289,99 @@ impl NationStructureBehavior {
         }
 
         Some(scored[0].0)
+    }
+}
+
+impl NationStructureBehavior {
+    /// `upgradeSam()`: Hard and Impossible first bring the SAM guarding most up to a hydrogen bomb's blast (PR 6518).
+    pub(super) fn upgrade_sam(&mut self, game: &mut GameImpl) -> bool {
+        if Self::is_hard_or_impossible(game)
+            && let Some(sam) = self.sam_protecting_most(game, SAM_HYDRO_PROOF_LEVEL)
+        {
+            let room = SAM_HYDRO_PROOF_LEVEL - game.unit_any(sam).level as f64;
+            return self.upgrade_structure(game, Some(sam), room);
+        }
+        let best = self.sam_protecting_most(game, f64::INFINITY);
+        self.upgrade_structure(game, best, f64::INFINITY)
+    }
+
+    /// `levelRooms(structures)`: per structure the levels it may still get; Hard and Impossible keep big
+    /// investments under finished SAMs once an enemy owns a missile silo.
+    pub(super) fn level_rooms(&self, game: &GameImpl, structures: &[UnitId]) -> Vec<f64> {
+        let max_level = uncovered_max_level(Self::difficulty(game));
+        let Some(max_level) =
+            max_level.filter(|_| self.uses_sams(game) && self.enemy_owns_missile_silo(game))
+        else {
+            return vec![f64::INFINITY; structures.len()];
+        };
+        let sams: Vec<UnitId> = game
+            .player(self.player)
+            .units_of(UnitType::SAMLauncher)
+            .into_iter()
+            .filter(|&sam| !game.unit_any(sam).is_under_construction())
+            .collect();
+        structures
+            .iter()
+            .map(|&s| {
+                let u = game.unit_any(s);
+                if !SAM_PROTECTED_TYPES.contains(&u.unit_type)
+                    || Self::is_covered_by_sam(game, u.tile, &sams)
+                {
+                    f64::INFINITY
+                } else {
+                    f64::max(0.0, max_level - u.level as f64)
+                }
+            })
+            .collect()
+    }
+
+    fn uses_sams(&self, game: &GameImpl) -> bool {
+        self.uses_structure(
+            game,
+            UnitType::SAMLauncher,
+            self.shared_water_components.is_some(),
+        )
+    }
+
+    fn enemy_owns_missile_silo(&self, game: &GameImpl) -> bool {
+        let me = game.player(self.player);
+        game.players().into_iter().any(|p| {
+            game.player(p).player_type() != PlayerType::Bot
+                && !me.is_friendly(p, false)
+                && game.player(p).unit_count(UnitType::MissileSilo) > 0
+        })
+    }
+
+    /// `buildCoveringSam()`: a SAM over some structures no SAM covers yet, not even one under construction.
+    pub(super) fn build_covering_sam(&mut self, game: &mut GameImpl) -> bool {
+        if !self.uses_sams(game)
+            || self.spendable_gold(game) < self.get_perceived_cost(game, UnitType::SAMLauncher)
+        {
+            return false;
+        }
+        let sams = game.player(self.player).units_of(UnitType::SAMLauncher);
+        let uncovered: Vec<TileRef> = game
+            .player(self.player)
+            .units_of_types(&SAM_PROTECTED_TYPES)
+            .into_iter()
+            .map(|u| game.unit_any(u).tile)
+            .filter(|&tile| !Self::is_covered_by_sam(game, tile, &sams))
+            .collect();
+        if uncovered.is_empty() {
+            return false;
+        }
+        let radius = game.config().sam_range(1.0);
+        let Some(tile) = self.sam_tile_near(game, &uncovered, radius) else {
+            return false;
+        };
+        self.log.queue(
+            game,
+            self.player,
+            Decision::Construct {
+                unit_type: UnitType::SAMLauncher,
+                tile,
+            },
+        );
+        true
     }
 }
