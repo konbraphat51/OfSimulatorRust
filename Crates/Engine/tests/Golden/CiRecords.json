@@ -16,7 +16,8 @@
   "C068": "Tools/FetchClassRecords.py found no record in 60 sampled games (half-hourly windows) on 2026-12-01",
   "C076": "records carry no state hashes (Docs/Plan.md)",
   "C077": "records carry no state hashes (Docs/Plan.md)",
-  "C078": "only one compared hash in the sampled records; none found on 2026-12-01"
+  "C078": "only one compared hash in the sampled records; none found on 2026-12-01",
+  "C095": "v0.37.0-beta2 was live for less than a day; Tools/FetchClassRecords.py found no record (Public or Singleplayer) on 2026-12-07; its nation AI rules are covered by every C096 record"
  },
  "unusable": {
   "17JMJR77": "upstream engine (TraceDumper) mismatches at tick 10 too; Public games of v0.33.0 7a7ca5be8ff8",
@@ -2381,6 +2382,17 @@
    "tier": "pr"
   },
   {
+   "id": "cTP3KpKWBk",
+   "class": "C094",
+   "commit12": "b73086031c1f",
+   "mapKey": "marenostrum",
+   "type": "Public",
+   "mode": "Free For All",
+   "turns": 13001,
+   "hashes": 947,
+   "tier": "full"
+  },
+  {
    "id": "dfgaFVGaUi",
    "class": "C094",
    "commit12": "29a5c4119ae3",
@@ -2400,6 +2412,50 @@
    "mode": "Free For All",
    "turns": 12131,
    "hashes": 1213,
+   "tier": "full"
+  },
+  {
+   "id": "dWGGpt1JMF",
+   "class": "C096",
+   "commit12": "4c138a341235",
+   "mapKey": "baikalnukewars",
+   "type": "Public",
+   "mode": "Team",
+   "turns": 11062,
+   "hashes": 1106,
+   "tier": "pr"
+  },
+  {
+   "id": "ccEHxXQsZS",
+   "class": "C096",
+   "commit12": "ca94d7040cb3",
+   "mapKey": "unitedstates",
+   "type": "Public",
+   "mode": "Free For All",
+   "turns": 10803,
+   "hashes": 1080,
+   "tier": "full"
+  },
+  {
+   "id": "dJDe3kUBoQ",
+   "class": "C096",
+   "commit12": "b6cf48a1f2a7",
+   "mapKey": "fourislands",
+   "type": "Public",
+   "mode": "Team",
+   "turns": 9002,
+   "hashes": 900,
+   "tier": "full"
+  },
+  {
+   "id": "dzv31YHX2k",
+   "class": "C096",
+   "commit12": "4c138a341235",
+   "mapKey": "whitesea",
+   "type": "Public",
+   "mode": "Free For All",
+   "turns": 10722,
+   "hashes": 1072,
    "tier": "full"
   }
  ]
