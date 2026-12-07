@@ -1,0 +1,6 @@
+# Changes class C097 adds to / removes from its parent (parent: BuildClasses.toml).
+add = [
+  "AllianceEmbargoLift6713",
+  "CrowdControl6663",
+]
+remove = []

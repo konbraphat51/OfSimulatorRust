@@ -997,8 +997,10 @@ impl GameImpl {
         self.player_impl_mut(requestor)
             .past_outgoing_alliance_requests
             .push(request);
-        // Before PR 3155 the game itself ends the embargoes that were created automatically.
-        if !self.config.has(Change::AllianceRadialAccept3155) {
+        // Before PR 3155 and since PR 6713 the game itself ends the embargoes that were created automatically.
+        if !self.config.has(Change::AllianceRadialAccept3155)
+            || self.config.has(Change::AllianceEmbargoLift6713)
+        {
             if self.player(requestor).has_embargo_against(recipient) {
                 self.player_mut(requestor).end_temporary_embargo(recipient);
             }

@@ -177,6 +177,8 @@ pub enum Change {
     AttackAllianceBlocked2044,
     /// PR 6272: an alliance extension request outside the renewal window (expiry within the prompt offset) is ignored.
     AllianceExtensionWindow6272,
+    /// PR 6713: accepting any alliance (nations and tribes too) lifts the embargoes attacks created, in `acceptAllianceRequest`.
+    AllianceEmbargoLift6713,
 
     // ---- Nukes, MIRVs, SAMs and silos ----
     /// PR 5525: nukes credit no kill for units of friendly (ally, teammate) owners.
@@ -475,6 +477,8 @@ pub enum Change {
     WinMaxTimer27,
 
     // ---- Other ----
+    /// PR 6663: the `crowd_control` intent exists (inert without `gameConfig.crowdControl`; its effects are not ported).
+    CrowdControl6663,
     /// PR 5547 and sibling new-map PRs: tribe themes of Canary Islands, New Zealand, Pulicat Lake.
     NewMapThemes5547,
     /// PR 4640: build and upgrade intents carry an amount (stacked purchases).
