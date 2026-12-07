@@ -14,6 +14,7 @@ use crate::Execution::Alliance::BreakAllianceExecution::BreakAllianceExecution;
 use crate::Execution::AttackExecution::AttackExecution;
 use crate::Execution::BoatRetreatExecution::BoatRetreatExecution;
 use crate::Execution::ConstructionExecution::ConstructionExecution;
+use crate::Execution::CrowdControlExecution::CrowdControlExecution;
 use crate::Execution::DeleteUnitExecution::DeleteUnitExecution;
 use crate::Execution::DonateGoldExecution::DonateGoldExecution;
 use crate::Execution::DonateTroopExecution::DonateTroopsExecution;
@@ -175,6 +176,9 @@ impl Executor {
                 Box::new(MarkDisconnectedExecution::new(player, *is_disconnected))
             }
             Intent::TogglePause { paused } => Box::new(PauseExecution::new(player, *paused)),
+            Intent::CrowdControl { effect, .. } if game.has(Change::CrowdControl6663) => {
+                Box::new(CrowdControlExecution::new(effect.clone()))
+            }
             other => panic!("intent type {} not found", other.type_name()),
         }
     }

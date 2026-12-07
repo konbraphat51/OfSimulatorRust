@@ -129,6 +129,8 @@ pub struct GameConfig {
     pub starting_gold: Option<u64>,
     /// Host cheats.
     pub host_cheats: Option<HostCheats>,
+    /// `crowdControl === true`: viewers may buy Crowd Control effects.
+    pub crowd_control: bool,
 }
 
 /// Resolved doomsday clock tunables (`DOOMSDAY_CLOCK_DEFAULTS` merged with the setting).
@@ -509,6 +511,7 @@ mod tests {
             gold_multiplier: j["goldMultiplier"].as_f64(),
             starting_gold: j["startingGold"].as_u64(),
             host_cheats,
+            crowd_control: j["crowdControl"].as_bool() == Some(true),
         }
     }
 
