@@ -289,8 +289,11 @@ impl AiAttackBehavior {
         {
             return;
         }
-        // Save up troops until the reserve ratio is reached.
+        // Save up troops until the reserve ratio is reached; a neighbor with next to no troops is free land anyway.
         if !self.has_reserve_ratio_troops(game) {
+            if game.has(Change::NationNukes6518) {
+                self.crush_weak_neighbor(game, bordering_enemies);
+            }
             return;
         }
         // Medium: answer attacks without saving up to the trigger ratio first.
@@ -299,6 +302,9 @@ impl AiAttackBehavior {
         }
         // Maybe save up until the trigger ratio is reached.
         if !self.has_trigger_ratio_troops(game, false) && !self.chance(10.0) {
+            if game.has(Change::NationNukes6518) {
+                self.crush_weak_neighbor(game, bordering_enemies);
+            }
             return;
         }
         let mut groups: Option<Vec<Vec<SmallId>>> = None;
@@ -326,11 +332,20 @@ impl AiAttackBehavior {
     pub(super) fn attack_strategy_list(game: &GameImpl) -> Vec<Strategy> {
         use Strategy::*;
         if Self::v2(game) {
+            let rebalance = game.has(Change::NationRebalance6590);
             return match game.config().game_config().difficulty {
                 Difficulty::Easy => vec![Nuked, Bots, Retaliate, Assist, Betray, Hated, Weakest],
                 Difficulty::Medium => vec![
                     Bots, Nuked, Assist, Betray, Hated, Afk, Traitor, Crown, Weakest, Island,
                     Donate,
+                ],
+                Difficulty::Hard if rebalance => vec![
+                    Bots, Assist, Betray, Nuked, Traitor, Afk, Hated, VeryWeak, Rich, Juicy,
+                    Victim, Crown, Weakest, Island, Donate,
+                ],
+                Difficulty::Impossible if rebalance => vec![
+                    Bots, VeryWeak, Betray, Assist, Victim, Crown, Traitor, Rich, Juicy, Afk,
+                    Nuked, Hated, Weakest, Island, Donate,
                 ],
                 Difficulty::Hard => vec![
                     Bots, Assist, Betray, Nuked, Traitor, Afk, Hated, VeryWeak, Juicy, Victim,
@@ -436,6 +451,7 @@ impl AiAttackBehavior {
                 }
                 None => false,
             },
+            Strategy::Rich => false,
             Strategy::Juicy => match self.find_juicy_target(game, bordering_enemies) {
                 Some(target) => {
                     let r = self.send_attack(game, target, false);
@@ -609,6 +625,10 @@ impl AiAttackBehavior {
                 None => false,
             },
             Strategy::Juicy => match picked(self, game, Finder::Juicy, groups) {
+                Some(t) => self.send_attack(game, t, false),
+                None => false,
+            },
+            Strategy::Rich => match self.find_rich_target(game, bordering_enemies) {
                 Some(t) => self.send_attack(game, t, false),
                 None => false,
             },

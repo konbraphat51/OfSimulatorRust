@@ -116,6 +116,7 @@ impl AiAttackBehavior {
         let leader = find_runaway_leader(game)?;
         if !bordering_enemies.contains(&leader)
             || !game.player(self.player).shares_border_with(leader)
+            || (game.has(Change::NationRebalance6590) && self.is_piled_on(game, leader))
         {
             return None;
         }

@@ -128,6 +128,8 @@ impl AiAttackBehavior {
         // Not in public games (to balance HvN).
         if game.config().game_config().game_type == GameType::Public
             && game.has(Change::NoPublicDonation3437)
+            && !(game.has(Change::NationRebalance6590)
+                && starts_in_team_spawn_area(game, self.player))
         {
             return false;
         }
