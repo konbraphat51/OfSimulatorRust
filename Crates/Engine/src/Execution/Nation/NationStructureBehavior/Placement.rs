@@ -5,7 +5,13 @@
 use super::*;
 
 impl NationStructureBehavior {
-    pub(super) fn structure_spawn_tile(&mut self, game: &GameImpl, t: UnitType) -> Option<TileRef> {
+    /// `spawnTile(type, coverLand)`: `cover_land` makes a SAM also value land no SAM covers yet (PR 6518).
+    pub(super) fn structure_spawn_tile(
+        &mut self,
+        game: &GameImpl,
+        t: UnitType,
+        cover_land: bool,
+    ) -> Option<TileRef> {
         let tiles = if t == UnitType::Port {
             self.rand_coastal_tile_array(game, 25)
         } else {
@@ -14,11 +20,58 @@ impl NationStructureBehavior {
         if tiles.is_empty() {
             return None;
         }
-        let value_function = self.structure_spawn_tile_value(game, t)?;
+        let value_function = self.structure_spawn_tile_value(game, t, cover_land)?;
+        self.best_tile(game, t, tiles, &value_function)
+    }
+
+    /// `samTileNear(anchors, radius)`: the best SAM spot among owned tiles within `radius` of an anchor (PR 6518).
+    pub(super) fn sam_tile_near(
+        &mut self,
+        game: &GameImpl,
+        anchors: &[TileRef],
+        radius: f64,
+    ) -> Option<TileRef> {
+        let r = radius.floor();
+        let mut tiles: Vec<TileRef> = Vec::new();
+        let mut attempt = 0;
+        while attempt < SAM_NEAR_SAMPLE_ATTEMPTS && tiles.len() < 25 {
+            attempt += 1;
+            let (x, y, anchor) = {
+                let mut rnd = self.rnd();
+                let anchor = *rnd.rand_element(anchors);
+                let x = game.map.x(anchor) as f64 + rnd.next_int(-r, r + 1.0);
+                let y = game.map.y(anchor) as f64 + rnd.next_int(-r, r + 1.0);
+                (x, y, anchor)
+            };
+            if !game.is_valid_coord(x as i32, y as i32) {
+                continue;
+            }
+            let t = game.tile_ref(x as i32, y as i32);
+            if game.owner_id(t) == self.player
+                && game.map.euclidean_dist_squared(t, anchor) as f64 <= r * r
+            {
+                tiles.push(t);
+            }
+        }
+        if tiles.is_empty() {
+            return None;
+        }
+        let value_function = self.sam_launcher_value(game, false);
+        self.best_tile(game, UnitType::SAMLauncher, tiles, &value_function)
+    }
+
+    /// `bestTile(type, tiles, valueFunction)`: the buildable tile with the highest value.
+    fn best_tile(
+        &self,
+        game: &GameImpl,
+        t: UnitType,
+        tiles: Vec<TileRef>,
+        value_function: &SpawnValue,
+    ) -> Option<TileRef> {
         let mut best_tile: Option<TileRef> = None;
         let mut best_value = 0.0;
         for tile in tiles {
-            let v = self.eval_value(game, &value_function, tile);
+            let v = self.eval_value(game, value_function, tile);
             if v <= best_value && best_tile.is_some() {
                 continue;
             }
@@ -111,13 +164,14 @@ impl NationStructureBehavior {
         &mut self,
         game: &GameImpl,
         t: UnitType,
+        cover_land: bool,
     ) -> Option<SpawnValue> {
         Some(match t {
             UnitType::City => self.city_value(game),
             UnitType::MissileSilo => self.missile_silo_value(game),
             UnitType::Factory => self.factory_value(game),
             UnitType::Port => self.port_value(game),
-            UnitType::SAMLauncher => self.sam_launcher_value(game),
+            UnitType::SAMLauncher => self.sam_launcher_value(game, cover_land),
             UnitType::DefensePost => return self.defense_post_value(game),
             _ => panic!("Value function not implemented for {}", t.as_str()),
         })
@@ -321,12 +375,23 @@ impl NationStructureBehavior {
     }
 
     /// Prefers elevation, border distance, spacing, and proximity to protectable structures.
-    pub(super) fn sam_launcher_value(&mut self, game: &GameImpl) -> SpawnValue {
+    pub(super) fn sam_launcher_value(&mut self, game: &GameImpl, cover_land: bool) -> SpawnValue {
         let player = game.player(self.player);
         let spacing = Self::spacing(game);
         let difficulty = Self::difficulty(game);
         let weight_by_level =
             difficulty == Difficulty::Hard || difficulty == Difficulty::Impossible;
+        // From PR 6518, Hard and Impossible only count structures no SAM covers yet.
+        let sam_cover: Vec<(TileRef, f64)> = player
+            .units_of(UnitType::SAMLauncher)
+            .into_iter()
+            .map(|sam| {
+                let u = game.unit_any(sam);
+                let range = game.config().sam_range(u.level as f64);
+                (u.tile, range * range)
+            })
+            .collect();
+        let skips_covered = weight_by_level && game.has(Change::NationNukes6518);
 
         let mut protect_entries: Vec<(TileRef, f64)> = Vec::new();
         for &unit in player.units() {
@@ -335,6 +400,9 @@ impl NationStructureBehavior {
                 u.unit_type,
                 UnitType::City | UnitType::Factory | UnitType::MissileSilo | UnitType::Port
             ) {
+                if skips_covered && Self::covered_by(game, &sam_cover, u.tile) {
+                    continue;
+                }
                 protect_entries.push((u.tile, if weight_by_level { u.level as f64 } else { 1.0 }));
             }
         }
@@ -371,7 +439,15 @@ impl NationStructureBehavior {
             protect_entries,
             range_squared,
             structure_coverage,
+            cover_land: cover_land.then_some(sam_cover),
         }
+    }
+
+    /// Whether one of the SAMs (tile, range squared) covers the tile.
+    pub(super) fn covered_by(game: &GameImpl, sams: &[(TileRef, f64)], tile: TileRef) -> bool {
+        sams.iter().any(|&(sam, range_squared)| {
+            game.map.euclidean_dist_squared(tile, sam) as f64 <= range_squared
+        })
     }
 
     /// Evaluates a value function at a tile.
@@ -519,6 +595,7 @@ impl NationStructureBehavior {
                 protect_entries,
                 range_squared,
                 structure_coverage,
+                cover_land,
             } => {
                 let mut w = 0.0;
                 w += game.map.magnitude(tile) as f64;
@@ -529,6 +606,11 @@ impl NationStructureBehavior {
                 let d = nearest_other(other_tiles);
                 if d != f64::INFINITY {
                     w += d.min(spacing.structure);
+                }
+                if let Some(sams) = cover_land
+                    && !Self::covered_by(game, sams, tile)
+                {
+                    w += spacing.structure;
                 }
                 // Prefer to be in range of other structures (skipped on Easy).
                 if *difficulty != Difficulty::Easy {

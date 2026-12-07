@@ -5,7 +5,8 @@
 use super::NationBehaviorPorts::{Decision, DecisionLog};
 use super::NationMIRVBehavior::is_mirv_worth_saving_for;
 use super::NationUtils::{
-    has_high_starting_gold, is_save_up_within_reach, rand_territory_tile_array,
+    SharedNukeFund, has_high_starting_gold, is_save_up_within_reach, rand_territory_tile_array,
+    runaway_leader_to_nuke, starts_in_team_spawn_area,
 };
 use super::SharedRandom;
 use crate::Builds::Rules::Change;
@@ -165,6 +166,57 @@ fn proactive_defense_post_hostile_troop_ratio(difficulty: Difficulty) -> Option<
     }
 }
 const MAX_MISSILE_SILOS: i64 = 3;
+/// Share of income set aside for nukes at a runaway leader, up to a hydrogen bomb's price (PR 6590).
+fn runaway_nuke_fund_share(difficulty: Difficulty) -> f64 {
+    match difficulty {
+        Difficulty::Easy => 0.0,
+        Difficulty::Medium => 0.1,
+        Difficulty::Hard => 0.2,
+        Difficulty::Impossible => 0.3,
+    }
+}
+/// Lowest SAM level whose range beats a hydrogen bomb's blast radius (PR 6518).
+const SAM_HYDRO_PROOF_LEVEL: f64 = 5.0;
+/// Spare gold beyond the save-up target from which Hard and Impossible also cover land without structures with SAMs.
+const SAM_LAND_COVER_SPARE_GOLD: Gold = 30_000_000;
+/// Territory tiles checked for SAM cover.
+const SAM_LAND_COVER_SAMPLES: usize = 20;
+/// Random SAM spots tried near uncovered structures.
+const SAM_NEAR_SAMPLE_ATTEMPTS: usize = 100;
+/// Most levels a structure gets without a finished SAM over it once an enemy owns a missile silo.
+fn uncovered_max_level(difficulty: Difficulty) -> Option<f64> {
+    match difficulty {
+        Difficulty::Hard => Some(8.0),
+        Difficulty::Impossible => Some(4.0),
+        _ => None,
+    }
+}
+/// One more missile silo level per this much starting nuke reserve.
+const NUKE_RESERVE_PER_EXTRA_SILO: Gold = 25_000_000;
+/// Percent of a high starting gold that structures leave for nukes.
+fn nuke_reserve_percent(difficulty: Difficulty) -> Gold {
+    match difficulty {
+        Difficulty::Easy => 0,
+        Difficulty::Medium => 3,
+        Difficulty::Hard => 6,
+        Difficulty::Impossible => 10,
+    }
+}
+const NUKE_TYPES: [UnitType; 3] = [UnitType::AtomBomb, UnitType::HydrogenBomb, UnitType::MIRV];
+/// The first MIRV's price (`MIRV_BASE_COST`).
+const MIRV_BASE_COST: Gold = 25_000_000;
+/// Seconds over which rich Hard and Impossible nations release their starting gold beyond the paced limit.
+const RICH_START_GOLD_RAMP_SECONDS: f64 = 240.0;
+/// Rich Hard and Impossible nations first build one of each structure type in this order.
+const RICH_START_FIRST_TYPES: [UnitType; 5] = [
+    UnitType::MissileSilo,
+    UnitType::SAMLauncher,
+    UnitType::Port,
+    UnitType::Factory,
+    UnitType::City,
+];
+/// Most levels bought in one upgrade order (`MAX_UPGRADE_AMOUNT`).
+const MAX_UPGRADE_AMOUNT: f64 = 50.0;
 const FIRST_MISSILE_SILO_RATIO: f64 = 0.4;
 /// If there are more structures per tile than this, upgrading is preferred over building.
 const UPGRADE_DENSITY_THRESHOLD: f64 = 1.0 / 1500.0;
@@ -244,6 +296,8 @@ enum SpawnValue {
         protect_entries: Vec<(TileRef, f64)>,
         range_squared: f64,
         structure_coverage: Option<HashMap<TileRef, f64>>,
+        /// With `coverLand`, the SAMs (tile, range squared) whose cover land outside earns a bonus.
+        cover_land: Option<Vec<(TileRef, f64)>>,
     },
 }
 
@@ -260,6 +314,8 @@ pub struct NationStructureBehavior {
     post_save_up_start_tick: Option<Tick>,
     /// `isMirvWorthSavingFor` for the tick it was computed in.
     mirv_worth_saving_memo: std::cell::Cell<Option<(Tick, bool)>>,
+    /// Gold set aside for nukes at the runaway leader, shared with the nuke and warship behaviours (PR 6590).
+    nuke_fund: SharedNukeFund,
     /// Test hook: records the placements instead of queueing them.
     pub log: DecisionLog,
 }
@@ -278,8 +334,14 @@ impl NationStructureBehavior {
             has_high_starting_gold: None,
             post_save_up_start_tick: None,
             mirv_worth_saving_memo: std::cell::Cell::new(None),
+            nuke_fund: SharedNukeFund::default(),
             log: DecisionLog::default(),
         }
+    }
+
+    /// The nuke fund this behaviour keeps (`NukeFund`).
+    pub fn nuke_fund(&self) -> SharedNukeFund {
+        self.nuke_fund.clone()
     }
 
     fn rnd(&self) -> std::cell::RefMut<'_, PseudoRandom> {
@@ -299,6 +361,9 @@ impl NationStructureBehavior {
     pub fn handle_structures(&mut self, game: &mut GameImpl) -> bool {
         if Self::legacy31(game) {
             return self.do_handle_structures(game);
+        }
+        if game.has(Change::NationRebalance6590) {
+            self.update_nuke_fund(game);
         }
         // Defense posts are outside the pacing/counter system and are never the very first structure.
         if self.placements_count > 0 && !game.config().is_unit_disabled(UnitType::DefensePost) {
@@ -360,16 +425,15 @@ impl NationStructureBehavior {
             return false;
         }
         let save_up_target = self.get_save_up_target(game);
+        let gold = self.spendable_gold(game);
         if self.post_save_up_start_tick.is_none() {
-            if game.player(self.player).gold() < save_up_target {
+            if gold < save_up_target {
                 return false;
             }
             self.post_save_up_start_tick = Some(game.ticks());
         }
         // Not while the gold covers the target twice, as bulk upgrades leave the target for nukes.
-        if game.has(Change::NationsLikeHumans5899)
-            && game.player(self.player).gold() >= save_up_target * 2
-        {
+        if game.has(Change::NationsLikeHumans5899) && gold >= save_up_target * 2 {
             return false;
         }
         let elapsed = (game.ticks() as f64) - (self.post_save_up_start_tick.unwrap() as f64);
@@ -396,7 +460,17 @@ impl NationStructureBehavior {
 
         // High-starting-gold Hard/Impossible nations build a SAM first.
         let difficulty = Self::difficulty(game);
-        if !legacy
+        let rich_start = game.has(Change::NationNukes6518) && self.has_rich_start(game);
+        if rich_start {
+            for t in RICH_START_FIRST_TYPES {
+                if game.player(self.player).units_owned(t) == 0
+                    && self.uses_structure(game, t, has_coastal_tiles)
+                    && self.maybe_spawn_structure(game, t)
+                {
+                    return true;
+                }
+            }
+        } else if !legacy
             && self.placements_count == 0
             && (difficulty == Difficulty::Hard || difficulty == Difficulty::Impossible)
             && !game.config().is_unit_disabled(UnitType::AtomBomb)
@@ -417,11 +491,12 @@ impl NationStructureBehavior {
         };
         if !legacy
             && !cities_disabled
+            && !rich_start
             && first_pending
             && (self.is_high_nation_density(game)
                 || (game.has(Change::NationsLikeHumans5899)
                     && difficulty != Difficulty::Easy
-                    && self.starts_in_team_spawn_area(game)))
+                    && starts_in_team_spawn_area(game, self.player)))
         {
             let preferred_first =
                 if has_coastal_tiles && !game.config().is_unit_disabled(UnitType::Port) {
@@ -433,6 +508,22 @@ impl NationStructureBehavior {
                 self.built_crowded_map_first_structure = true;
             } else if self.maybe_spawn_structure(game, preferred_first) {
                 self.built_crowded_map_first_structure = true;
+                return true;
+            }
+        }
+
+        // Without a coast a factory is our only income structure, so it comes right after the first city (not on Easy).
+        if game.has(Change::NationRebalance6590)
+            && difficulty != Difficulty::Easy
+            && !has_coastal_tiles
+            && self.uses_structure(game, UnitType::Factory, has_coastal_tiles)
+            && city_count >= 1.0
+            && game.player(self.player).units_owned(UnitType::Factory) == 0
+        {
+            if self.spendable_gold(game) < self.get_perceived_cost(game, UnitType::Factory) {
+                return false;
+            }
+            if self.maybe_spawn_structure(game, UnitType::Factory) {
                 return true;
             }
         }
@@ -519,10 +610,21 @@ impl NationStructureBehavior {
         game.player(self.player).units_owned(UnitType::City) as f64
     }
 
-    fn starts_in_team_spawn_area(&self, game: &GameImpl) -> bool {
-        game.player(self.player)
-            .team()
-            .is_some_and(|team| game.team_spawn_area(team).is_some())
+    /// `usesStructure(type, hasCoastalTiles)`: enabled and of use (ports need a coast, silos and SAMs nukes).
+    fn uses_structure(&self, game: &GameImpl, t: UnitType, has_coastal_tiles: bool) -> bool {
+        let config = game.config();
+        if config.is_unit_disabled(t) {
+            return false;
+        }
+        let nukes_enabled = NUKE_TYPES.iter().any(|&n| !config.is_unit_disabled(n));
+        match t {
+            UnitType::Port => has_coastal_tiles,
+            UnitType::MissileSilo => nukes_enabled,
+            UnitType::SAMLauncher => {
+                nukes_enabled && !config.is_unit_disabled(UnitType::MissileSilo)
+            }
+            _ => true,
+        }
     }
 
     fn is_high_nation_density(&self, game: &GameImpl) -> bool {
@@ -612,7 +714,11 @@ impl NationStructureBehavior {
             if owned == 0.0 {
                 ratio = FIRST_MISSILE_SILO_RATIO;
             }
-            f64::min((city_count * ratio).floor(), MAX_MISSILE_SILOS as f64)
+            let mut cap = MAX_MISSILE_SILOS as f64;
+            if game.has(Change::NationNukes6518) {
+                cap += (self.starting_nuke_reserve(game) / NUKE_RESERVE_PER_EXTRA_SILO) as f64;
+            }
+            f64::min((city_count * ratio).floor(), cap)
         } else {
             (city_count * ratio).floor()
         };
@@ -629,23 +735,36 @@ impl NationStructureBehavior {
 
     fn maybe_spawn_structure(&mut self, game: &mut GameImpl, t: UnitType) -> bool {
         let perceived_cost = self.get_perceived_cost(game, t);
-        if game.player(self.player).gold() < perceived_cost {
+        if self.spendable_gold(game) < perceived_cost {
             return false;
         }
 
         let v2 = game.has(Change::NationsLikeHumans5899);
+        let nukes6518 = game.has(Change::NationNukes6518);
         // Another SAM would cover nothing new, but a higher level stops more of a salvo.
         if v2 && t == UnitType::SAMLauncher && self.should_upgrade_sam_instead(game) {
-            let best = self.sam_protecting_most(game);
-            return self.upgrade_structure(game, best);
+            if nukes6518 {
+                return self.upgrade_sam(game);
+            }
+            let best = self.sam_protecting_most(game, f64::INFINITY);
+            return self.upgrade_structure(game, best, f64::INFINITY);
         }
 
-        // Upgrade instead of building new when the density threshold is exceeded.
+        // Upgrade instead of building new when the density threshold is exceeded;
+        // from PR 6518 Hard and Impossible get here with a SAM only while SAM cover is missing.
         let structures = game.player(self.player).units_of(t);
         let upgradable = game.config().unit_info(t).upgradable.unwrap_or(false);
-        if self.get_total_structure_density(game) > UPGRADE_DENSITY_THRESHOLD && upgradable {
-            if self.maybe_upgrade_structure(game, &structures) {
+        let sam_cover_missing =
+            nukes6518 && t == UnitType::SAMLauncher && Self::is_hard_or_impossible(game);
+        if !sam_cover_missing
+            && self.get_total_structure_density(game) > UPGRADE_DENSITY_THRESHOLD
+            && upgradable
+        {
+            if self.maybe_upgrade_structure(game, t, &structures) {
                 return true;
+            }
+            if nukes6518 && self.level_rooms(game, &structures).contains(&0.0) {
+                return self.build_covering_sam(game);
             }
             // Density too high but nothing to upgrade (e.g. all under construction): wait.
             if !structures.is_empty() {
@@ -654,12 +773,14 @@ impl NationStructureBehavior {
             // No structure of this type yet: fall through and build the first one.
         }
 
-        let Some(tile) = self.structure_spawn_tile(game, t) else {
+        let cover_land =
+            nukes6518 && t == UnitType::SAMLauncher && self.covers_land_with_sams(game);
+        let Some(tile) = self.structure_spawn_tile(game, t, cover_land) else {
             // No room for a new one (e.g. a short coastline full of ports): upgrade one instead.
             return v2
                 && upgradable
                 && Self::difficulty(game) != Difficulty::Easy
-                && self.maybe_upgrade_structure(game, &structures);
+                && self.maybe_upgrade_structure(game, t, &structures);
         };
         if game.player(self.player).can_build(t, tile, None).is_none() {
             return false;
@@ -679,8 +800,13 @@ impl NationStructureBehavior {
         let v2 = game.has(Change::NationsLikeHumans5899);
         let save_up_target = self.get_save_up_target(game);
         if save_up_target == 0
-            || game.player(self.player).gold() >= save_up_target
-            || (v2 && !is_save_up_within_reach(game, self.player, save_up_target))
+            || self.spendable_gold(game) >= save_up_target
+            || (v2
+                && !is_save_up_within_reach(
+                    game,
+                    self.player,
+                    save_up_target + self.nuke_reserve(game),
+                ))
         {
             return real_cost;
         }
@@ -750,5 +876,124 @@ impl NationStructureBehavior {
             return 0;
         }
         self.cost(game, UnitType::SAMLauncher)
+    }
+}
+
+impl NationStructureBehavior {
+    fn is_hard_or_impossible(game: &GameImpl) -> bool {
+        matches!(
+            Self::difficulty(game),
+            Difficulty::Hard | Difficulty::Impossible
+        )
+    }
+
+    fn starting_gold(&self, game: &GameImpl) -> Gold {
+        let p = game.player(self.player);
+        let info = p.info();
+        game.config()
+            .starting_gold(info.player_type, info.is_lobby_creator)
+    }
+
+    /// `startingNukeReserve()`: a share of a high starting gold that structures leave for nukes (PR 6518).
+    pub(super) fn starting_nuke_reserve(&self, game: &GameImpl) -> Gold {
+        let config = game.config();
+        if !self.has_high_starting_gold(game)
+            || config.is_unit_disabled(UnitType::MissileSilo)
+            || NUKE_TYPES.iter().all(|&t| config.is_unit_disabled(t))
+        {
+            return 0;
+        }
+        self.starting_gold(game) * nuke_reserve_percent(Self::difficulty(game)) / 100
+    }
+
+    /// `nukeReserve()`: the starting nuke reserve less what our nukes cost so far, MIRVs at their lowest price.
+    pub(super) fn nuke_reserve(&self, game: &GameImpl) -> Gold {
+        if !game.has(Change::NationNukes6518) {
+            return 0;
+        }
+        let mut reserve = self.starting_nuke_reserve(game);
+        for t in NUKE_TYPES {
+            if reserve <= 0 {
+                return 0;
+            }
+            let price = if t == UnitType::MIRV {
+                MIRV_BASE_COST
+            } else {
+                self.cost(game, t)
+            };
+            reserve -= game.player(self.player).units_constructed(t) * price;
+        }
+        reserve.max(0)
+    }
+
+    /// `hasRichStart()`: Hard and Impossible with a starting gold too big to pace by pauses.
+    fn has_rich_start(&self, game: &GameImpl) -> bool {
+        Self::is_hard_or_impossible(game) && self.starting_gold(game) >= PACED_STARTING_GOLD_LIMIT
+    }
+
+    /// `unreleasedStartingGold()`: the starting gold beyond the paced limit not released to structures yet.
+    fn unreleased_starting_gold(&self, game: &GameImpl) -> Gold {
+        if !self.has_rich_start(game) {
+            return 0;
+        }
+        let left = 1.0 - game.elapsed_game_seconds() / RICH_START_GOLD_RAMP_SECONDS;
+        if left <= 0.0 {
+            return 0;
+        }
+        let excess = self.starting_gold(game) - PACED_STARTING_GOLD_LIMIT;
+        ((excess as f64) * left).floor() as Gold
+    }
+
+    /// `spendableGold()`: gold beyond the nuke reserves and the starting gold not released yet.
+    pub(super) fn spendable_gold(&self, game: &GameImpl) -> Gold {
+        let gold = game.player(self.player).gold();
+        if !game.has(Change::NationNukes6518) {
+            return gold;
+        }
+        let mut kept = self
+            .nuke_reserve(game)
+            .max(self.unreleased_starting_gold(game));
+        if game.has(Change::NationRebalance6590) {
+            kept = kept.max(self.nuke_fund.borrow().nuke_fund(game, self.player));
+        }
+        gold - kept
+    }
+
+    /// `updateNukeFund()`: sets a share of the income since the last call aside while a runaway leader is to be nuked.
+    fn update_nuke_fund(&mut self, game: &GameImpl) {
+        let earned = game.player(self.player).gold_earned();
+        let mut fund = self.nuke_fund.borrow_mut();
+        let income = fund.earned.map_or(0, |e| earned - e);
+        fund.earned = Some(earned);
+        let cap = self.nuke_fund_cap(game);
+        if cap == 0 {
+            fund.fund = 0;
+            return;
+        }
+        let share = runaway_nuke_fund_share(Self::difficulty(game));
+        let next = (fund.fund + ((income as f64) * share).floor() as Gold).min(cap);
+        fund.fund = next.min(game.player(self.player).gold());
+    }
+
+    /// `nukeFundCap()`: a hydrogen bomb's price once cities and a silo stand and a runaway leader is to be nuked.
+    fn nuke_fund_cap(&self, game: &GameImpl) -> Gold {
+        let config = game.config();
+        let difficulty = Self::difficulty(game);
+        if runaway_nuke_fund_share(difficulty) == 0.0
+            || config.is_unit_disabled(UnitType::HydrogenBomb)
+            || game.player(self.player).unit_count(UnitType::MissileSilo) == 0
+            || self.city_count(game) < cities_before_saving(difficulty)
+            || runaway_leader_to_nuke(game, self.player).is_none()
+        {
+            return 0;
+        }
+        self.cost(game, UnitType::HydrogenBomb)
+    }
+
+    /// `coversLandWithSams()`: Hard and Impossible with plenty of spare gold also put SAMs over bare land.
+    pub(super) fn covers_land_with_sams(&self, game: &GameImpl) -> bool {
+        Self::is_hard_or_impossible(game)
+            && self.spendable_gold(game) - self.get_save_up_target(game)
+                >= SAM_LAND_COVER_SPARE_GOLD
     }
 }
