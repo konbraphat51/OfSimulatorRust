@@ -6,5 +6,8 @@ add = [
   "DonationActualBalance6523",
   "TransportFloorTroops6524",
   "DeleteUnitStructuresOnly6525",
+  "NationNukes6518",
+  "NationRebalance6590",
+  "NationBoatRoutes6594",
 ]
 remove = []

@@ -4,6 +4,9 @@
 
 use super::*;
 
+/// `MAX_ISLAND_TARGETS`: the island search gives up after this many nearest players.
+const MAX_ISLAND_TARGETS: usize = 20;
+
 impl AiAttackBehavior {
     pub(super) fn assist_allies(&mut self, game: &mut GameImpl) -> bool {
         let emoji = self.emoji_behavior.clone().expect("not initialized");
@@ -140,6 +143,9 @@ impl AiAttackBehavior {
                 .into_iter()
                 .fold(0.0, |sum, a| sum + game.attack(a).troops());
             total_incoming_troops > game.player(enemy).troops() * 0.5
+                && !(game.has(Change::NationRebalance6590)
+                    && self.is_ffa(game)
+                    && self.is_piled_on(game, enemy))
         })
     }
 
@@ -263,6 +269,10 @@ impl AiAttackBehavior {
         let v2 = Self::v2(game);
         let my_shore = self.shore_tiles(game, self.player);
         let mut reachable_players: Vec<SmallId> = Vec::new();
+        // A blockaded nation would plan a boat to every player: only the nearest are tried.
+        if game.has(Change::NationBoatRoutes6594) {
+            sorted_players.truncate(MAX_ISLAND_TARGETS);
+        }
         for (p, _) in sorted_players {
             if v2 {
                 // Beachhead boats sail any distance, even past a warship: nothing nearer is left to attack.

@@ -439,6 +439,9 @@ impl Execution for NationExecution {
         }
         let attack_now = self.behaviors.as_ref().expect("initialized").attack.clone();
         attack_now.borrow_mut().follow_up_landings(game);
+        if game.has(Change::NationRebalance6590) {
+            attack_now.borrow_mut().strike_idle_spawn(game);
+        }
         self.behaviors
             .as_mut()
             .expect("initialized")
