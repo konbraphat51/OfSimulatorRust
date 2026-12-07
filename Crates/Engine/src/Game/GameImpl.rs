@@ -35,6 +35,7 @@ use crate::Pathfinding::Spatial::SpatialQuery::SpatialQuery;
 use ofsim_map::SpawnArea;
 use std::cell::RefCell;
 use std::collections::{HashMap, HashSet};
+use std::rc::{Rc, Weak};
 
 /// Winner of a game: a player or a team.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -70,12 +71,28 @@ impl TileTraversalScratch {
     }
 }
 
+/// A bomb a nuke or MIRV launch will spawn on its first tick (`pendingBomb()`).
+#[derive(Clone, Copy, Debug)]
+pub struct PendingBomb {
+    /// Launching player.
+    pub owner: SmallId,
+    /// Target tile.
+    pub tile: TileRef,
+    /// Bomb type.
+    pub unit_type: UnitType,
+}
+
+/// Shared state of one launch's pending bomb: the execution updates it, the game lists it.
+pub type PendingBombCell = Rc<std::cell::Cell<Option<PendingBomb>>>;
+
 /// The whole game state.
 pub struct GameImpl {
     ticks: Tick,
     start_tick: Option<Tick>,
     un_init_execs: Vec<Box<dyn Execution>>,
     execs: Vec<Box<dyn Execution>>,
+    /// Pending bombs of the launches in the execution lists, in the order they were added (v0.37 nations read them).
+    pending_bombs: Vec<Weak<std::cell::Cell<Option<PendingBomb>>>>,
     /// Players in insertion order; small id `n` is at index `n - 1`.
     pub(crate) players: Vec<PlayerImpl>,
     players_by_id: HashMap<String, SmallId>,
@@ -177,6 +194,7 @@ impl GameImpl {
             start_tick: None,
             un_init_execs: Vec::new(),
             execs: Vec::new(),
+            pending_bombs: Vec::new(),
             players: Vec::new(),
             players_by_id: HashMap::new(),
             players_by_client_id: HashMap::new(),
@@ -693,8 +711,30 @@ impl GameImpl {
 
     // ---- executions -----------------------------------------------------------------------
 
+    /// Lists a launch's pending bomb until the launch spawns it, ends or is dropped.
+    pub fn register_pending_bomb(&mut self, cell: &PendingBombCell) {
+        self.pending_bombs.push(Rc::downgrade(cell));
+    }
+
+    /// The pending bombs of every launch in `executions()`, in the order the launches were added.
+    pub fn pending_bombs(&mut self) -> Vec<PendingBomb> {
+        let mut bombs = Vec::new();
+        self.pending_bombs.retain(|weak| match weak.upgrade() {
+            Some(cell) => match cell.get() {
+                Some(bomb) => {
+                    bombs.push(bomb);
+                    true
+                }
+                None => false,
+            },
+            None => false,
+        });
+        bombs
+    }
+
     /// `addExecution`.
-    pub fn add_execution(&mut self, exec: Box<dyn Execution>) {
+    pub fn add_execution(&mut self, mut exec: Box<dyn Execution>) {
+        exec.on_added(self);
         static LOG: std::sync::OnceLock<Option<(u32, u32)>> = std::sync::OnceLock::new();
         let range = LOG.get_or_init(|| {
             // `OFSIM_EXEC_LOG=<from>,<to>`: prints every execution added in that tick range.

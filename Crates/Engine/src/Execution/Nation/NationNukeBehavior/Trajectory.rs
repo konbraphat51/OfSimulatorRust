@@ -195,6 +195,24 @@ impl NationNukeBehavior {
         nuke_target: SmallId,
     ) -> bool {
         let difficulty = Self::difficulty(game);
+        if game.has(Change::NationNukes6518) {
+            let owner = game.owner_id(t);
+            if owner == nuke_target {
+                return true;
+            }
+            return match difficulty {
+                // Only the target's land (nuke away from the border) to reduce nuke usage.
+                Difficulty::Easy => false,
+                // Also terra nullius (small players) and tribes.
+                Difficulty::Medium => {
+                    owner == 0 || game.player(owner).player_type() == PlayerType::Bot
+                }
+                // Also other players' land, teammates' included, but not ours or allies'.
+                Difficulty::Hard | Difficulty::Impossible => {
+                    owner == 0 || !super::Targeting37::spares_land_of(game, self.player, owner)
+                }
+            };
+        }
         if game.has(Change::NationsLikeHumans5899) {
             let owner = game.owner_id(t);
             if owner == nuke_target {

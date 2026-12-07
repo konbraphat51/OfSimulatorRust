@@ -132,8 +132,9 @@ impl NationExecution {
             Some(alliance.clone()),
             Some(emoji.clone()),
         )));
-        let nuke =
+        let mut nuke =
             NationNukeBehavior::new(random.clone(), game, player, attack.clone(), emoji.clone());
+        nuke.set_nuke_fund(structure.nuke_fund());
         self.behaviors = Some(Behaviors {
             emoji,
             mirv,

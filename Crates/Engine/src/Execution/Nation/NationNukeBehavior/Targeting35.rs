@@ -76,7 +76,7 @@ impl NationNukeBehavior {
             }
         }
         if difficulty == Difficulty::Impossible && !saving {
-            self.maybe_destroy_enemy_sam(game, nuke_target);
+            self.maybe_destroy_enemy_sam(game, nuke_target, None);
         }
     }
 
