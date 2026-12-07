@@ -2457,6 +2457,39 @@
    "turns": 10722,
    "hashes": 1072,
    "tier": "full"
+  },
+  {
+   "id": "cgZd65NvWj",
+   "class": "C097",
+   "commit12": "d796769165da",
+   "mapKey": "betweentwoseas",
+   "type": "Public",
+   "mode": "Free For All",
+   "turns": 7672,
+   "hashes": 767,
+   "tier": "pr"
+  },
+  {
+   "id": "7FE8pUXgv",
+   "class": "C097",
+   "commit12": "d796769165da",
+   "mapKey": "world",
+   "type": "Singleplayer",
+   "mode": "Free For All",
+   "turns": 8371,
+   "hashes": 84,
+   "tier": "full"
+  },
+  {
+   "id": "cvq68RkZmY",
+   "class": "C097",
+   "commit12": "d796769165da",
+   "mapKey": "europe",
+   "type": "Public",
+   "mode": "Free For All",
+   "turns": 9781,
+   "hashes": 978,
+   "tier": "full"
   }
  ]
 }
