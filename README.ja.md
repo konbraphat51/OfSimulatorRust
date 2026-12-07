@@ -8,7 +8,7 @@ English version: [README.md](README.md)
 
 [OpenFront](https://github.com/openfrontio/OpenFrontIO) のゲームシミュレーションを Rust で再実装した、高速かつ決定的なシミュレーター。公開 OpenFront API のゲームレコードを受け取り、ゲームを tick ごとに再生して、そのゲームを実行したアップストリームのエンジンビルドと同一のゲーム状態を再現する。再現性はレコードに保存された状態ハッシュで検証される。研究やツール用途で、任意の tick の領土、兵力、ユニット、攻撃、同盟を復元できる。
 
-状態: C080 (`v0.34.0-test-release`、1 ビルド。意図的に対象外) を除くすべてのビルドクラスを移植済み。C080 のビルドは `build <commit> (class C080) not ported yet` で失敗する。既知の制限 (C025 から C027 の Doomsday Clock、C058 の水上経路探索の書き換え) は [Docs/Plan.ja.md](Docs/Plan.ja.md) に、クラス別の状況は [Docs/BuildPlan.ja.md](Docs/BuildPlan.ja.md) にある。
+状態: C080 (`v0.34.0-test-release`、1 ビルド。意図的に対象外) を除くすべてのビルドクラスを移植済み。C080 のビルドは `build <commit> (class C080) not ported yet` で失敗する。既知の制限 (C025 から C027 の Doomsday Clock、C097 の Crowd Control の効果、C058 の水上経路探索の書き換え) は [Docs/Plan.ja.md](Docs/Plan.ja.md) に、クラス別の状況は [Docs/BuildPlan.ja.md](Docs/BuildPlan.ja.md) にある。
 
 ## セットアップ
 

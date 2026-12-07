@@ -120,6 +120,8 @@ Written 2026-11-14 for any later session that extends the simulator (new upstrea
   - C076 and C077: records replay but carry no hashes. C078: one hash compared.
   - Hard and Impossible nation play in FFA (C040 differential runs once found a latent divergence).
   - Classes without long records: C036, C039, C045, C047 and C048.
-- **v0.36.2 to v0.37.2**: supported (C089 to C096). v0.37.0-beta2 (C095) has no public record; its nation AI rewrite is verified through the C096 records.
+- **v0.36.2 to v0.37.3**: supported (C089 to C097). v0.37.0-beta2 (C095) has no public record; its nation AI rewrite is verified through the C096 records.
+- **C097 Crowd Control** (PR 6663): `CrowdControlExecution` effects are unported and panic when `gameConfig.crowdControl` is on (singleplayer and unlisted private lobbies only; no sampled record). Its init scans `game.executions()` (use the `register_pending_bomb` registry pattern) and its nuke strike needs `freeLaunch` in `NukeExecution::tick_body`.
+- **Upstream layout from C095 on:** engine code lives under `packages/engine*/src` and `packages/shared/src`, not `src/core`.
 - **Upstream tracer for v0.25 and v0.26 builds** needs `miniMapBin` served by `Reference/EngineSupport.ts` (old map layout `mini_map.bin`).
 - **Performance:** the 10x-upstream goal is not reached. Remaining hot spots (ranked in `Docs/Performance.md`): the attack conquest loop (about half the time), `PlayerExecution` clusters, water paths, Legacy28 A*.
