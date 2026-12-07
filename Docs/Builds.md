@@ -197,3 +197,4 @@ Responsibility: lists the upstream OpenFront builds (record `gitCommit`) observe
 | `a7a5bb588f68` | v0.36.10 | 2026-12-01 | 2026-12-01 | 35 (33P/2O; 31F/4T) | sfc32 | yes | not on main |
 | `29a5c4119ae3` | v0.36.11 | 2026-12-01 | 2026-12-02 | 43 (41P/2O; 33F/10T) | sfc32 | yes | not on main |
 | `0d75e74445e7` | v0.36.12 | - | - | 0 | sfc32 | yes | not on main; not seen yet |
+| `d796769165da` | v0.37.3 | 2026-12-06 | 2026-12-06 | 7 (5P/2O; 6F/1T) | sfc32 | yes | not on main |
