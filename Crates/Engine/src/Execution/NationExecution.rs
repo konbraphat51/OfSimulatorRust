@@ -120,7 +120,9 @@ impl NationExecution {
             player,
             emoji.clone(),
         )));
-        let warship = NationWarshipBehavior::new(random.clone(), game, player, emoji.clone());
+        let structure = NationStructureBehavior::new(random.clone(), game, player);
+        let mut warship = NationWarshipBehavior::new(random.clone(), game, player, emoji.clone());
+        warship.set_nuke_fund(structure.nuke_fund());
         let attack = Rc::new(RefCell::new(AiAttackBehavior::new(
             random.clone(),
             player,
@@ -130,9 +132,9 @@ impl NationExecution {
             Some(alliance.clone()),
             Some(emoji.clone()),
         )));
-        let nuke =
+        let mut nuke =
             NationNukeBehavior::new(random.clone(), game, player, attack.clone(), emoji.clone());
-        let structure = NationStructureBehavior::new(random.clone(), game, player);
+        nuke.set_nuke_fund(structure.nuke_fund());
         self.behaviors = Some(Behaviors {
             emoji,
             mirv,
@@ -438,6 +440,9 @@ impl Execution for NationExecution {
         }
         let attack_now = self.behaviors.as_ref().expect("initialized").attack.clone();
         attack_now.borrow_mut().follow_up_landings(game);
+        if game.has(Change::NationRebalance6590) {
+            attack_now.borrow_mut().strike_idle_spawn(game);
+        }
         self.behaviors
             .as_mut()
             .expect("initialized")

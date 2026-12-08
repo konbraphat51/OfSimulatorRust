@@ -4,7 +4,9 @@
 
 use super::NationBehaviorPorts::{AttackPort, Decision, DecisionLog, EmojiPort};
 use super::NationMIRVBehavior::is_mirv_worth_saving_for;
-use super::NationUtils::{find_runaway_leader, is_save_up_within_reach, rand_territory_tile_array};
+use super::NationUtils::{
+    SharedNukeFund, find_runaway_leader, is_save_up_within_reach, rand_territory_tile_array,
+};
 use super::SharedRandom;
 use crate::Builds::Rules::Change;
 use crate::Compat::OrderedMap::OrderedMap;
@@ -12,7 +14,8 @@ use crate::Core::PseudoRandom::PseudoRandom;
 use crate::Core::Util::bounding_box_tiles;
 use crate::Execution::Util::closest_two_tiles;
 use crate::Game::Game::{
-    Difficulty, GameMode, Gold, PlayerType, Relation, STRUCTURES, SmallId, Tick, UnitId, UnitType,
+    AttackId, Difficulty, GameMode, Gold, PlayerType, Relation, STRUCTURES, SmallId, Tick, UnitId,
+    UnitType,
 };
 use crate::Game::GameImpl::GameImpl;
 use crate::Game::GameMap::{TileRef, eucl_dist_fn};
@@ -27,6 +30,7 @@ mod Safety;
 mod Silos;
 mod Strikes;
 mod Targeting35;
+mod Targeting37;
 mod Targets;
 mod Trajectory;
 
@@ -105,6 +109,8 @@ pub struct NationNukeBehavior {
     hydrogen_bomb_last_launch: Option<Tick>,
     /// Hard and Impossible: nukes in flight that are followed up with an attack when they land.
     strikes: Vec<Strike>,
+    /// Gold the structure behaviour sets aside to nuke a runaway leader (v0.37.0 on).
+    nuke_fund: Option<SharedNukeFund>,
     /// Test hook: records the launches instead of queueing them.
     pub log: DecisionLog,
 }
@@ -137,6 +143,7 @@ impl NationNukeBehavior {
             atom_bomb_last_launch: None,
             hydrogen_bomb_last_launch: None,
             strikes: Vec::new(),
+            nuke_fund: None,
             log: DecisionLog::default(),
         }
     }
@@ -151,6 +158,11 @@ impl NationNukeBehavior {
 
     fn game_mode(game: &GameImpl) -> GameMode {
         game.config().game_config().game_mode
+    }
+
+    /// Shares the structure behaviour's nuke fund (`nukeFund` constructor argument of v0.37.0 on).
+    pub fn set_nuke_fund(&mut self, fund: SharedNukeFund) {
+        self.nuke_fund = Some(fund);
     }
 
     /// Atom bombs launched so far.
@@ -177,6 +189,10 @@ impl NationNukeBehavior {
             return;
         }
 
+        if game.has(Change::NationNukes6518) {
+            self.maybe_send_nuke_v37(game, silos);
+            return;
+        }
         if game.has(Change::NationsLikeHumans5899) {
             self.maybe_send_nuke_v2(game, silos);
             return;
@@ -279,7 +295,7 @@ impl NationNukeBehavior {
         {
             self.send_nuke(game, tile, nuke_type, nuke_target, 0.0);
         } else if overwhelms_sams && difficulty == Difficulty::Impossible {
-            self.maybe_destroy_enemy_sam(game, nuke_target);
+            self.maybe_destroy_enemy_sam(game, nuke_target, None);
         }
     }
 

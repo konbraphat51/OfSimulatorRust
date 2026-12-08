@@ -10,7 +10,7 @@ Responsibility: lists the upstream OpenFront builds (record `gitCommit`) observe
 - Tags: exact tags pointing at the commit (`git tag --points-at`); otherwise the nearest tag (`git describe`) and the first tag containing it. "On main" is `git merge-base --is-ancestor <commit> origin/main` (release-branch tags are usually not ancestors of main).
 - PRNG / DetMath: read from the commit's tree (`PseudoRandom.ts` mentions sfc32 or seedrandom; `DetMath.ts` exists). File paths moved in the monorepo split (upstream e82286146), so the tree was searched by file name.
 - Columns: records = total (Public/Other; FFA/Team).
-- Builds v0.36.2 to v0.36.12 (rows after v0.36.1) were added on 2026-12-02 from targeted fetches (`Tools/FetchClassRecords.py`, `Tools/FetchRecords.py`), not from the two-window sampling, so their record counts are not comparable with the rows above.
+- Builds v0.36.2 to v0.36.12 (rows after v0.36.1) were added on 2026-12-02, and v0.36.12 (`b73086031c1f`) to v0.37.2 on 2026-12-07, from targeted fetches (`Tools/FetchClassRecords.py`, `Tools/FetchRecords.py`), not from the two-window sampling, so their record counts are not comparable with the rows above.
 
 ## Findings
 
@@ -196,4 +196,10 @@ Responsibility: lists the upstream OpenFront builds (record `gitCommit`) observe
 | `5004a6420d1b` | v0.36.9 | 2026-11-26 | 2026-12-01 | 36 (34P/2O; 24F/12T) | sfc32 | yes | not on main |
 | `a7a5bb588f68` | v0.36.10 | 2026-12-01 | 2026-12-01 | 35 (33P/2O; 31F/4T) | sfc32 | yes | not on main |
 | `29a5c4119ae3` | v0.36.11 | 2026-12-01 | 2026-12-02 | 43 (41P/2O; 33F/10T) | sfc32 | yes | not on main |
-| `0d75e74445e7` | v0.36.12 | - | - | 0 | sfc32 | yes | not on main; not seen yet |
+| `0d75e74445e7` | v0.36.11+ (untagged) | - | - | 0 | sfc32 | yes | not on main; not seen yet; a release-branch commit before the v0.36.12 tag |
+| `b73086031c1f` | v0.36.12 | 2026-12-02 | 2026-12-03 | 17 (17P/0O; 12F/5T) | sfc32 | yes | not on main |
+| `485d52f22f87` | v0.37.0-beta2 | - | - | 0 | sfc32 | yes | not seen (live for less than a day) |
+| `b6cf48a1f2a7` | v0.37.0 | 2026-12-03 | 2026-12-04 | 6 (6P/0O; 4F/2T) | sfc32 | yes | |
+| `ca94d7040cb3` | v0.37.1 | 2026-12-04 | 2026-12-04 | 14 (14P/0O; 9F/5T) | sfc32 | yes | |
+| `4c138a341235` | v0.37.2 | 2026-12-05 | 2026-12-06 | 25 (23P/2O; 18F/7T) | sfc32 | yes | |
+| `d796769165da` | v0.37.3 | 2026-12-06 | 2026-12-06 | 7 (5P/2O; 6F/1T) | sfc32 | yes | |

@@ -17,7 +17,7 @@ use crate::Execution::Nation::BotAnnexation::{plan_bot_attacks, walled_in_bots};
 use crate::Execution::Nation::NationAllianceBehavior::NationAllianceBehavior;
 use crate::Execution::Nation::NationEmojiBehavior::NationEmojiBehavior;
 use crate::Execution::Nation::NationUtils::{
-    find_juiciest_target, find_runaway_leader, has_high_starting_gold,
+    find_juiciest_target, find_runaway_leader, has_high_starting_gold, starts_in_team_spawn_area,
 };
 use crate::Execution::TransportShipExecution::TransportShipExecution;
 use crate::Execution::Util::closest_two_tiles;
@@ -42,6 +42,7 @@ mod Boats;
 mod BotTroops;
 mod Bots;
 mod Expansion;
+mod Opportunities;
 mod Retaliation;
 mod Strategies;
 mod Targets;
@@ -60,6 +61,7 @@ enum Strategy {
     Nuked,
     Victim,
     Juicy,
+    Rich,
     Hated,
     VeryWeak,
     Weakest,

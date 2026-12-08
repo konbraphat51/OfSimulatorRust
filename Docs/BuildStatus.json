@@ -94,7 +94,10 @@
     "C091": "ported; 6/6 sampled records pass (client-only change)",
     "C092": "ported; 79/79 sampled records pass over five of its six builds",
     "C093": "ported; 35/35 sampled records pass (cosmetics only)",
-    "C094": "ported; 43/43 sampled records pass (v0.36.11; no v0.36.12 record yet)"
+    "C094": "ported; 43/43 sampled records of v0.36.11 and 17/17 of v0.36.12 pass",
+    "C095": "ported; no public record of v0.37.0-beta2, verified through the C096 records",
+    "C096": "ported; 45/45 sampled records pass (v0.37.0 to v0.37.2)",
+    "C097": "ported; 7/7 sampled records pass (Crowd Control effects not ported: panic when gameConfig.crowdControl is set)"
   },
   "ja": {
     "C000": "ベースライン; 41件中40件 (c6dYiNx281 未解決)",
@@ -191,6 +194,9 @@
     "C091": "移植済み; 6/6 件のサンプルが一致 (クライアントのみの変更)",
     "C092": "移植済み; 6 ビルド中 5 ビルドの 79/79 件のサンプルが一致",
     "C093": "移植済み; 35/35 件のサンプルが一致 (コスメのみ)",
-    "C094": "移植済み; 43/43 件のサンプルが一致 (v0.36.11。v0.36.12 のレコードはまだ無い)"
+    "C094": "移植済み; v0.36.11 の 43/43 件と v0.36.12 の 17/17 件のサンプルが一致",
+    "C095": "移植済み; v0.37.0-beta2 の公開レコードなし。C096 のレコードで検証",
+    "C096": "移植済み; 45/45 件のサンプルが一致 (v0.37.0 から v0.37.2)",
+    "C097": "移植済み; 7/7 件のサンプルが一致 (Crowd Control の効果は未移植: gameConfig.crowdControl があると panic)"
   }
 }

@@ -38,7 +38,12 @@ impl Config {
         } else {
             18.0
         };
-        let rate = (num_player_factories + 10.0) * per_factory;
+        let rate = if self.rules.has(Change::TrainSpawnMidpoint6348) {
+            // Midpoint at 20 levels, scaled so 1 level keeps the old midpoint-10 rate.
+            ((num_player_factories + 20.0) * 165.0) / 21.0
+        } else {
+            (num_player_factories + 10.0) * per_factory
+        };
         if self.rules.has(Change::SmallEconomyBoost5907) {
             let boost = self.small_economy_spawn_boost(num_player_factories);
             return js_max(

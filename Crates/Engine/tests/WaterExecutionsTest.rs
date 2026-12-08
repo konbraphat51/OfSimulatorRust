@@ -102,6 +102,7 @@ fn make_game() -> (GameImpl, SmallId, SmallId) {
         gold_multiplier: None,
         starting_gold: None,
         host_cheats: None,
+        crowd_control: false,
     };
     let humans: Vec<PlayerInfo> = ["a", "b"]
         .iter()

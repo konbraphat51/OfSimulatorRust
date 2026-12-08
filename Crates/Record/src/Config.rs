@@ -426,6 +426,13 @@ pub struct GameConfig {
         skip_serializing_if = "Option::is_none"
     )]
     pub host_cheats: Option<HostCheats>,
+    /// Crowd Control effects allowed (v0.37.3).
+    #[serde(
+        default,
+        rename = "crowdControl",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub crowd_control: Option<bool>,
     /// Lobby pool (stripped from start info upstream; kept raw).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub pool: Option<Value>,

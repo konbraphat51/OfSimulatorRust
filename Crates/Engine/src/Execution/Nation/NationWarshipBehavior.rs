@@ -8,6 +8,7 @@ use crate::Execution::ConstructionExecution::ConstructionExecution;
 use crate::Execution::Nation::NationEmojiBehavior::{
     NationEmojiBehavior, emoji_warship_retaliation,
 };
+use crate::Execution::Nation::NationUtils::SharedNukeFund;
 use crate::Execution::Nation::{Shared, SharedRandom};
 use crate::Game::Game::{
     Difficulty, EmojiRecipient, PlayerType, SmallId, UnitId, UnitType, WarshipMode,
@@ -33,6 +34,8 @@ pub struct NationWarshipBehavior {
     tracked_trade_ships: OrderedSet<UnitId>,
     tracked_incoming_transport_ships: OrderedSet<UnitId>,
     dealt_with_transport_ship: OrderedSet<UnitId>,
+    /// Gold set aside for nukes at the runaway leader (PR 6590).
+    nuke_fund: Option<SharedNukeFund>,
 }
 
 impl NationWarshipBehavior {
@@ -51,7 +54,13 @@ impl NationWarshipBehavior {
             tracked_trade_ships: OrderedSet::new(),
             tracked_incoming_transport_ships: OrderedSet::new(),
             dealt_with_transport_ship: OrderedSet::new(),
+            nuke_fund: None,
         }
+    }
+
+    /// Shares the structure behaviour's nuke fund (PR 6590).
+    pub fn set_nuke_fund(&mut self, nuke_fund: SharedNukeFund) {
+        self.nuke_fund = Some(nuke_fund);
     }
 
     fn next_int(&self, min: f64, max: f64) -> f64 {
@@ -69,6 +78,20 @@ impl NationWarshipBehavior {
             return gold;
         }
         let config = game.config();
+        if game.has(Change::NationRebalance6590) {
+            // Not what is set aside for nukes at the runaway leader either.
+            let mut kept = self
+                .nuke_fund
+                .as_ref()
+                .map_or(0, |f| f.borrow().nuke_fund(game, self.player));
+            if config.is_unit_disabled(UnitType::AtomBomb)
+                && !config.is_unit_disabled(UnitType::HydrogenBomb)
+                && game.player(self.player).unit_count(UnitType::MissileSilo) > 0
+            {
+                kept = kept.max(self.cost(game, UnitType::HydrogenBomb));
+            }
+            return gold - kept;
+        }
         if !config.is_unit_disabled(UnitType::AtomBomb)
             || config.is_unit_disabled(UnitType::HydrogenBomb)
             || game.player(self.player).unit_count(UnitType::MissileSilo) == 0

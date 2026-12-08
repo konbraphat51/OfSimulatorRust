@@ -57,6 +57,15 @@ fn known_intent_parses() {
 }
 
 #[test]
+fn crowd_control_intent_round_trips() {
+    let value = json!({"type": "crowd_control", "clientID": "p1", "effect": "gold_rush", "seed": 4294967295u32, "durationSec": 30});
+    let stamped: StampedIntent = serde_json::from_value(value.clone()).unwrap();
+    assert_eq!(stamped.intent.type_name(), "crowd_control");
+    assert!(!stamped.intent.is_unknown());
+    assert_eq!(serde_json::to_value(&stamped).unwrap(), value);
+}
+
+#[test]
 fn decompress_mirrors_upstream_loop() {
     let mut record: GameRecord = serde_json::from_value(sample_record("Public", false)).unwrap();
     record.decompress();

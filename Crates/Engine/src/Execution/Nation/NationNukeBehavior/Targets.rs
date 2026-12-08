@@ -7,6 +7,9 @@ use super::*;
 impl NationNukeBehavior {
     /// `findBestNukeTarget()`.
     pub fn find_best_nuke_target(&mut self, game: &mut GameImpl) -> Option<SmallId> {
+        if game.has(Change::NationNukes6518) {
+            return self.find_best_nuke_target_v37(game);
+        }
         if game.has(Change::NationsLikeHumans5899) {
             return self.find_best_nuke_target_v2(game);
         }

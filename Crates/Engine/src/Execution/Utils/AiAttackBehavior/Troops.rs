@@ -131,6 +131,36 @@ impl AiAttackBehavior {
         (self.home_troops(game) * 0.05).ceil()
     }
 
+    /// `reserveTroops(target)` from PR 6518: free land next to fallout waits until we are near our max troops,
+    /// and troops grown past the no-city basis keep what they would at the trigger ratio when expanding.
+    fn reserve_troops_v37(
+        &self,
+        game: &GameImpl,
+        target: SmallId,
+        basis: f64,
+        reserve_ratio: f64,
+    ) -> f64 {
+        let max_troops = game.player(self.player).max_troops();
+        if target == 0 && self.borders_fallout(game) {
+            return max_troops * self.reserve_ratio;
+        }
+        let expansion = target == 0 || game.player(target).player_type() == PlayerType::Bot;
+        let mut basis = basis;
+        if expansion {
+            basis = f64::max(
+                basis,
+                f64::min(max_troops, self.home_troops(game) / self.trigger_ratio),
+            );
+        }
+        basis * reserve_ratio
+    }
+
+    /// `bordersFallout()`: nations border nuked land (tribes never check).
+    fn borders_fallout(&self, game: &GameImpl) -> bool {
+        game.player(self.player).player_type() == PlayerType::Nation
+            && self.is_bordering_nuked_territory(game)
+    }
+
     pub(super) fn calculate_attack_troops(
         &mut self,
         game: &mut GameImpl,
@@ -157,7 +187,10 @@ impl AiAttackBehavior {
         } else {
             self.expand_ratio
         };
-        let target_troops = max_troops * reserve_ratio;
+        let mut target_troops = max_troops * reserve_ratio;
+        if game.has(Change::NationNukes6518) {
+            target_troops = self.reserve_troops_v37(game, target, max_troops, reserve_ratio);
+        }
 
         let is_bot_attack = target_is_player
             && game.player(target).player_type() == PlayerType::Bot

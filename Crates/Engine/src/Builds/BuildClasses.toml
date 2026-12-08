@@ -173,6 +173,12 @@ a9780cf68b5e = "C092"
 a7a5bb588f68 = "C093"
 29a5c4119ae3 = "C094"
 0d75e74445e7 = "C094"
+b73086031c1f = "C094"
+485d52f22f87 = "C095"
+b6cf48a1f2a7 = "C096"
+ca94d7040cb3 = "C096"
+4c138a341235 = "C096"
+d796769165da = "C097"
 
 [class.C000]
 hash = "dfd21b1ce6dcdb28"
@@ -8348,7 +8354,7 @@ weight = 0.0
 lines_changed = 60
 size_est_rust_lines = 45
 risk = "low"
-builds = ["29a5c4119ae3", "0d75e74445e7"]
+builds = ["29a5c4119ae3", "0d75e74445e7", "b73086031c1f"]
 maps_changed = ["china:manifest.json", "hongkong:manifest.json", "hongkong:map.bin", "hongkong:map16x.bin", "hongkong:map4x.bin", "losangeles:manifest.json", "losangeles:map.bin", "losangeles:map16x.bin", "losangeles:map4x.bin", "qingchina:manifest.json"]
 prs = [6462, 6623, 6625]
 
@@ -8372,3 +8378,561 @@ kind = "data table"
 lines = 21
 rewrite = false
 functions = ["MapLayer"]
+
+[class.C095]
+hash = "fa212b8d07d7bc36"
+parent = "C094"
+weight = 0.0
+lines_changed = 5330
+size_est_rust_lines = 4701
+risk = "high"
+builds = ["485d52f22f87"]
+maps_changed = ["brahmaputra:manifest.json", "brainrot:manifest.json", "california:manifest.json", "california:map.bin", "california:map16x.bin", "california:map4x.bin", "canada:manifest.json", "canada:map.bin", "canada:map16x.bin", "canada:map4x.bin", "caribbean:manifest.json", "indiansubcontinent:manifest.json", "lasvegasstrip:manifest.json", "london:manifest.json", "mexico:manifest.json", "ottomanempire:manifest.json", "paris:manifest.json", "tongass:manifest.json", "tongass:map.bin", "tongass:map16x.bin", "tongass:map4x.bin", "turkiye:manifest.json", "ukraine:manifest.json", "ukraine:map.bin", "ukraine:map16x.bin", "ukraine:map4x.bin", "whitesea:manifest.json", "whitesea:map.bin", "whitesea:map16x.bin", "whitesea:map4x.bin", "world10000:manifest.json", "world4000:manifest.json", "zealandia:manifest.json"]
+prs = [5708, 6272, 6285, 6286, 6348, 6356, 6358, 6359, 6360, 6380, 6382, 6393, 6403, 6404, 6406, 6415, 6420, 6422, 6424, 6433, 6442, 6443, 6447, 6448, 6461, 6462, 6466, 6468, 6475, 6477, 6478, 6481, 6482, 6485, 6489, 6490, 6491, 6493, 6495, 6496, 6497, 6499, 6500, 6504, 6507, 6509, 6510, 6518, 6519, 6520, 6523, 6524, 6525, 6526, 6540, 6542, 6543, 6545, 6551, 6562, 6563, 6564, 6569, 6578, 6590, 6591, 6592, 6593, 6594, 6595, 6601, 6602, 6616, 6617, 6621, 6622, 6623, 6625, 6633, 6643, 6644, 6652, 6653]
+
+[[class.C095.change]]
+name = "EditorCommands.ts"
+kind = "formula / logic change"
+lines = 177
+rewrite = false
+functions = []
+
+[[class.C095.change]]
+name = "GameRunner.ts"
+kind = "formula / logic change"
+lines = 251
+rewrite = false
+functions = ["(top level)", "GameRunner", "GameRunner.init", "GameRunner.executeNextTick", "GameRunner.finalize", "GameRunner.playerBorderTiles"]
+
+[[class.C095.change]]
+name = "LobbyBoost.ts"
+kind = "formula / logic change"
+lines = 12
+rewrite = false
+functions = []
+
+[[class.C095.change]]
+name = "Schemas.ts"
+kind = "formula / logic change"
+lines = 327
+rewrite = false
+functions = ["(top level)"]
+
+[[class.C095.change]]
+name = "SharedUtil.ts"
+kind = "formula / logic change"
+lines = 5
+rewrite = false
+functions = ["(top level)", "sanitize"]
+
+[[class.C095.change]]
+name = "Util.ts"
+kind = "formula / logic change"
+lines = 38
+rewrite = false
+functions = ["simpleHash"]
+
+[[class.C095.change]]
+name = "configuration/Config.ts"
+kind = "formula change (Config)"
+lines = 6
+rewrite = false
+functions = ["Config.nukeMagnitudes"]
+
+[[class.C095.change]]
+name = "configuration/EngineConfig.ts"
+kind = "formula change (Config)"
+lines = 10
+rewrite = false
+functions = ["AttackLogicResult", "EngineConfig.trainSpawnRate", "EngineConfig.unitCost"]
+
+[[class.C095.change]]
+name = "editor/EditorCommands.ts"
+kind = "formula / logic change"
+lines = 262
+rewrite = false
+functions = []
+
+[[class.C095.change]]
+name = "execution/AttackExecution.ts"
+kind = "formula / logic change"
+lines = 32
+rewrite = false
+functions = ["(top level)", "AttackExecution.handleDeadDefender", "AttackExecution.restoreSnapshot"]
+
+[[class.C095.change]]
+name = "execution/ConstructionExecution.ts"
+kind = "formula / logic change"
+lines = 47
+rewrite = false
+functions = ["(top level)", "ConstructionExecution.completeConstruction", "ConstructionExecution.restoreSnapshot"]
+
+[[class.C095.change]]
+name = "execution/DeleteUnitExecution.ts"
+kind = "formula / logic change"
+lines = 12
+rewrite = false
+functions = ["(top level)", "DeleteUnitExecution.init", "DeleteUnitExecution.tick"]
+
+[[class.C095.change]]
+name = "execution/DonateGoldExecution.ts"
+kind = "formula / logic change"
+lines = 3
+rewrite = false
+functions = ["(top level)", "DonateGoldExecution.tick"]
+
+[[class.C095.change]]
+name = "execution/DonateTroopExecution.ts"
+kind = "formula / logic change"
+lines = 5
+rewrite = false
+functions = ["(top level)", "DonateTroopsExecution.tick", "DonateTroopsExecution.restoreSnapshot"]
+
+[[class.C095.change]]
+name = "execution/DoomsdayClockExecution.ts"
+kind = "formula / logic change"
+lines = 13
+rewrite = false
+functions = ["(top level)", "DoomsdayClockExecution.restoreSnapshot"]
+
+[[class.C095.change]]
+name = "execution/MIRVExecution.ts"
+kind = "formula / logic change"
+lines = 38
+rewrite = false
+functions = ["(top level)", "MirvExecution", "MirvExecution.tick", "MirvExecution.owner", "MirvExecution.restoreSnapshot"]
+
+[[class.C095.change]]
+name = "execution/NationExecution.ts"
+kind = "AI behaviour change"
+lines = 24
+rewrite = false
+functions = ["(top level)", "NationExecution.tick", "NationExecution.initializeBehaviors", "NationExecution.restoreSnapshot"]
+
+[[class.C095.change]]
+name = "execution/NukeExecution.ts"
+kind = "formula / logic change"
+lines = 22
+rewrite = false
+functions = ["NukeExecution.maybeBreakAlliances", "NukeExecution.tick", "NukeExecution.getNuke"]
+
+[[class.C095.change]]
+name = "execution/PlayerExecution.ts"
+kind = "formula / logic change"
+lines = 109
+rewrite = false
+functions = ["PlayerExecution.removeClusters", "PlayerExecution.floodTerritoryAreas", "PlayerExecution.hasDiagonalPinch", "PlayerExecution.initClusterTerritories"]
+
+[[class.C095.change]]
+name = "execution/TrainExecution.ts"
+kind = "formula / logic change"
+lines = 5
+rewrite = false
+functions = ["TrainExecution.restoreSnapshot"]
+
+[[class.C095.change]]
+name = "execution/TrainStationExecution.ts"
+kind = "formula / logic change"
+lines = 6
+rewrite = false
+functions = ["(top level)", "TrainStationExecution", "TrainStationExecution.restoreSnapshot"]
+
+[[class.C095.change]]
+name = "execution/TransportShipExecution.ts"
+kind = "formula / logic change"
+lines = 10
+rewrite = false
+functions = ["(top level)", "TransportShipExecution.init", "TransportShipExecution.restoreSnapshot"]
+
+[[class.C095.change]]
+name = "execution/TribeExecution.ts"
+kind = "formula / logic change"
+lines = 7
+rewrite = false
+functions = ["(top level)", "TribeExecution.restoreSnapshot"]
+
+[[class.C095.change]]
+name = "execution/Util.ts"
+kind = "formula / logic change"
+lines = 25
+rewrite = false
+functions = ["(top level)", "sortByColumn"]
+
+[[class.C095.change]]
+name = "execution/WarshipExecution.ts"
+kind = "formula / logic change"
+lines = 4
+rewrite = false
+functions = ["(top level)", "WarshipExecution.restoreSnapshot"]
+
+[[class.C095.change]]
+name = "execution/alliance/AllianceRequestExecution.ts"
+kind = "formula / logic change"
+lines = 4
+rewrite = false
+functions = ["AllianceRequestExecution.cancelNukesBetweenAlliedPlayers"]
+
+[[class.C095.change]]
+name = "execution/nation/NationAllianceBehavior.ts"
+kind = "AI behaviour change"
+lines = 19
+rewrite = false
+functions = ["(top level)", "NationAllianceBehavior.maybeSendAllianceRequests", "NationAllianceBehavior.isGuardedLandLeader"]
+
+[[class.C095.change]]
+name = "execution/nation/NationAttackBehavior.ts"
+kind = "AI behaviour change"
+lines = 221
+rewrite = false
+functions = ["(top level)", "NationAttackBehavior.attackWithRandomBoat", "NationAttackBehavior.strike", "NationAttackBehavior.findCrownTarget", "NationAttackBehavior.incomingTroops", "NationAttackBehavior.overseasBots", "NationAttackBehavior.isBorderingNukedTerritory", "NationAttackBehavior.findVictim", "NationAttackBehavior.findJuicyTarget", "NationAttackBehavior.findNearestIslandEnemy", "NationAttackBehavior.forceSendAttack", "NationAttackBehavior.landsBeachheads"]
+
+[[class.C095.change]]
+name = "execution/nation/NationMIRVBehavior.ts"
+kind = "AI behaviour change"
+lines = 241
+rewrite = false
+functions = ["(top level)", "isMirvWorthSavingFor", "NationMIRVBehavior.hesitationOdds", "NationMIRVBehavior.considerMIRV", "NationMIRVBehavior.isWorthMirving", "NationMIRVBehavior.selectCounterMirvTarget", "NationMIRVBehavior.maybeSendMIRV"]
+
+[[class.C095.change]]
+name = "execution/nation/NationNukeBehavior.ts"
+kind = "AI behaviour change"
+lines = 494
+rewrite = false
+functions = ["(top level)", "NationNukeBehavior", "NationNukeBehavior.snapshot", "NationNukeBehavior.maybeSendNuke", "NationNukeBehavior.mayNuke", "NationNukeBehavior.nukeTypesToTry", "NationNukeBehavior.isStrike", "NationNukeBehavior.findBestNukeTarget", "NationNukeBehavior.findStrikeTarget", "NationNukeBehavior.canStrike", "NationNukeBehavior.ourTroopsAttacking", "NationNukeBehavior.findFFACrownTarget"]
+
+[[class.C095.change]]
+name = "execution/nation/NationNukePlanning.ts"
+kind = "AI behaviour change"
+lines = 126
+rewrite = false
+functions = ["(top level)", "IncomingNuke", "IncomingNuke.incomingNukes", "IncomingNuke.sparesLandOf", "FailedSamSalvo"]
+
+[[class.C095.change]]
+name = "execution/nation/NationStructureBehavior.ts"
+kind = "AI behaviour change"
+lines = 473
+rewrite = false
+functions = ["(top level)", "StructureRatioConfig", "NationStructureBehavior", "NationStructureBehavior.snapshot", "NationStructureBehavior.handleStructures", "NationStructureBehavior.isInPostSaveUpBlockedPhase", "NationStructureBehavior.doHandleStructures", "NationStructureBehavior.cityCount", "NationStructureBehavior.isHighNationDensity", "NationStructureBehavior.maybeSpawnStructure", "NationStructureBehavior.getPerceivedCost", "NationStructureBehavior.startingNukeReserve"]
+
+[[class.C095.change]]
+name = "execution/nation/NationStructurePlacement.ts"
+kind = "AI behaviour change"
+lines = 62
+rewrite = false
+functions = ["(top level)", "NationStructurePlacement.hasCoastalTiles", "NationStructurePlacement.spawnTile", "NationStructurePlacement.randCoastalTileArray", "NationStructurePlacement.cityValue", "NationStructurePlacement.samLauncherValue"]
+
+[[class.C095.change]]
+name = "execution/nation/NationUtils.ts"
+kind = "AI behaviour change"
+lines = 111
+rewrite = false
+functions = ["hasHighStartingGold", "startsInTeamSpawnArea", "borderBoundingBox", "runawayLeadFactor", "leadsCount", "findRunawayLeader", "NukeFund", "NukeFund.findLandLeader"]
+
+[[class.C095.change]]
+name = "execution/nation/NationWarshipBehavior.ts"
+kind = "AI behaviour change"
+lines = 18
+rewrite = false
+functions = ["(top level)", "NationWarshipBehavior", "NationWarshipBehavior.snapshot", "NationWarshipBehavior.buildCounterWarship", "NationWarshipBehavior.spareGold"]
+
+[[class.C095.change]]
+name = "execution/utils/AiAttackBehavior.ts"
+kind = "AI behaviour change"
+lines = 21
+rewrite = false
+functions = ["AiAttackBehavior.reserveTroops"]
+
+[[class.C095.change]]
+name = "execution/utils/TribeNames.ts"
+kind = "data table"
+lines = 6
+rewrite = false
+functions = ["(top level)", "TribeNameTheme.getMapInfo", "TribeNameTheme.resolveTribeNameData"]
+
+[[class.C095.change]]
+name = "game/AttackImpl.ts"
+kind = "formula / logic change"
+lines = 4
+rewrite = false
+functions = ["(top level)", "AttackImpl.restoreSnapshot"]
+
+[[class.C095.change]]
+name = "game/Game.ts"
+kind = "formula / logic change"
+lines = 48
+rewrite = false
+functions = ["(top level)", "Unit", "Player", "Game"]
+
+[[class.C095.change]]
+name = "game/GameImpl.ts"
+kind = "formula / logic change"
+lines = 268
+rewrite = false
+functions = ["(top level)", "GameImpl.setTerrain", "GameImpl.acceptAllianceRequest", "GameImpl.createAlliance", "GameImpl.executeNextTick", "GameImpl.removeExecution", "GameImpl.addPlayer", "GameImpl.terrainVersion", "GameImpl.setTerrainByte", "GameImpl.addRestoredPlayer", "GameImpl.restoreState"]
+
+[[class.C095.change]]
+name = "game/GameMap.ts"
+kind = "formula / logic change"
+lines = 4
+rewrite = false
+functions = ["GameMap"]
+
+[[class.C095.change]]
+name = "game/GameMapImpl.ts"
+kind = "formula / logic change"
+lines = 75
+rewrite = false
+functions = ["(top level)", "GameMapImpl.waterVersion", "GameMapImpl.noteTerrainEdit", "GameMapImpl.setTerrainByte", "GameMapImpl.cost", "GameMapImpl.updateTile", "GameMapImpl.restoreSnapshot"]
+
+[[class.C095.change]]
+name = "game/GameTypes.ts"
+kind = "formula / logic change"
+lines = 14
+rewrite = false
+functions = ["(top level)", "SpawnArea"]
+
+[[class.C095.change]]
+name = "game/GameUpdateUtils.ts"
+kind = "formula / logic change"
+lines = 2
+rewrite = false
+functions = ["(top level)"]
+
+[[class.C095.change]]
+name = "game/GameUpdates.ts"
+kind = "formula / logic change"
+lines = 2
+rewrite = false
+functions = ["PlayerUpdate"]
+
+[[class.C095.change]]
+name = "game/MapFiles.ts"
+kind = "formula / logic change"
+lines = 4
+rewrite = false
+functions = ["(top level)", "MapFiles"]
+
+[[class.C095.change]]
+name = "game/MapManifest.ts"
+kind = "formula / logic change"
+lines = 2
+rewrite = false
+functions = ["(top level)"]
+
+[[class.C095.change]]
+name = "game/Maps.gen.ts"
+kind = "data table"
+lines = 359
+rewrite = false
+functions = ["GameMapType", "MapLayer"]
+
+[[class.C095.change]]
+name = "game/PlayerImpl.ts"
+kind = "formula / logic change"
+lines = 23
+rewrite = false
+functions = ["PlayerImpl", "PlayerImpl.toFullUpdate", "PlayerImpl.playable", "PlayerImpl.setGold", "PlayerImpl.snapshot", "PlayerImpl.restoreSnapshot"]
+
+[[class.C095.change]]
+name = "game/RailNetworkImpl.ts"
+kind = "formula / logic change"
+lines = 18
+rewrite = false
+functions = ["(top level)", "StationManager", "StationManagerImpl.count"]
+
+[[class.C095.change]]
+name = "game/StatsImpl.ts"
+kind = "formula / logic change"
+lines = 40
+rewrite = false
+functions = ["(top level)", "StatsImpl.trainExternalTrade"]
+
+[[class.C095.change]]
+name = "game/UnitGrid.ts"
+kind = "formula / logic change"
+lines = 24
+rewrite = false
+functions = ["(top level)", "UnitGrid.snapshot"]
+
+[[class.C095.change]]
+name = "game/UnitImpl.ts"
+kind = "formula / logic change"
+lines = 18
+rewrite = false
+functions = ["(top level)", "UnitImpl.placeAtLevel", "UnitImpl.restoreSnapshot"]
+
+[[class.C095.change]]
+name = "game/WaterManager.ts"
+kind = "formula / logic change"
+lines = 316
+rewrite = false
+functions = ["(top level)", "WaterManager.restoreSnapshot", "WaterManager.getWaterComponentSize", "WaterManager.bumpMiniStamp", "WaterManager.terrainOf"]
+
+[[class.C095.change]]
+name = "mapgen/DeriveTerrain.ts"
+kind = "formula / logic change"
+lines = 246
+rewrite = false
+functions = []
+
+[[class.C095.change]]
+name = "mapgen/GenerateMap.ts"
+kind = "formula / logic change"
+lines = 178
+rewrite = false
+functions = []
+
+[[class.C095.change]]
+name = "mapgen/SmallBodies.ts"
+kind = "formula / logic change"
+lines = 158
+rewrite = false
+functions = []
+
+[[class.C095.change]]
+name = "mapgen/TerrainBytes.ts"
+kind = "formula / logic change"
+lines = 93
+rewrite = false
+functions = []
+
+[[class.C095.change]]
+name = "mapgen/Thumbnail.ts"
+kind = "formula / logic change"
+lines = 60
+rewrite = false
+functions = []
+
+[[class.C095.change]]
+name = "pathfinding/PathFinder.ts"
+kind = "pathfinding change"
+lines = 3
+rewrite = false
+functions = ["WaterPathMemo.sharedWaterChain"]
+
+[[class.C095.change]]
+name = "pathfinding/algorithms/AStar.Rail.ts"
+kind = "pathfinding change"
+lines = 88
+rewrite = false
+functions = ["AStarRail", "AStarRail.constructor", "AStarRail.findPath"]
+
+[[class.C095.change]]
+name = "pathfinding/algorithms/ConnectedComponents.ts"
+kind = "pathfinding change"
+lines = 37
+rewrite = false
+functions = ["(top level)", "ConnectedComponents.restoreSnapshot"]
+
+[class.C096]
+hash = "b632dd96b25fd164"
+parent = "C095"
+weight = 0.0
+lines_changed = 240
+size_est_rust_lines = 190
+risk = "low"
+builds = ["b6cf48a1f2a7", "ca94d7040cb3", "4c138a341235"]
+maps_changed = ["galapagos:manifest.json", "galapagos:map.bin", "galapagos:map16x.bin", "galapagos:map4x.bin", "indochina:manifest.json", "indochina:map.bin", "indochina:map16x.bin", "indochina:map4x.bin", "valdespeninsula:manifest.json", "valdespeninsula:map.bin", "valdespeninsula:map16x.bin", "valdespeninsula:map4x.bin"]
+prs = [6582, 6584, 6626, 6645, 6669]
+
+[[class.C096.change]]
+name = "game/GameImpl.ts"
+kind = "formula / logic change"
+lines = 7
+rewrite = false
+functions = ["GameImpl.playerView"]
+
+[[class.C096.change]]
+name = "game/Maps.gen.ts"
+kind = "data table"
+lines = 36
+rewrite = false
+functions = ["GameMapType", "MapLayer"]
+
+[[class.C096.change]]
+name = "game/TeamAssignment.ts"
+kind = "formula / logic change"
+lines = 197
+rewrite = false
+functions = ["namedTeamSize", "PinClanPackResult", "PinClanPackResult.getMaxTeamSize"]
+
+[class.C097]
+hash = "6b7a710f5720bf7d"
+parent = "C096"
+weight = 0.0
+lines_changed = 898
+size_est_rust_lines = 866
+risk = "high"
+builds = ["d796769165da"]
+maps_changed = []
+prs = [6663, 6713, 6719]
+
+[[class.C097.change]]
+name = "Schemas.ts"
+kind = "formula / logic change"
+lines = 90
+rewrite = false
+functions = ["(top level)", "crowdControlNukeMinTiles"]
+
+[[class.C097.change]]
+name = "SharedUtil.ts"
+kind = "formula / logic change"
+lines = 7
+rewrite = false
+functions = ["(top level)", "sanitizeLobbyLabel"]
+
+[[class.C097.change]]
+name = "execution/CrowdControlExecution.ts"
+kind = "new execution"
+lines = 666
+rewrite = true
+functions = []
+
+[[class.C097.change]]
+name = "execution/ExecutionManager.ts"
+kind = "formula / logic change"
+lines = 10
+rewrite = false
+functions = ["(top level)", "Executor.createExec"]
+
+[[class.C097.change]]
+name = "execution/NukeExecution.ts"
+kind = "formula / logic change"
+lines = 49
+rewrite = false
+functions = ["NukeExecution", "NukeExecution.tick", "NukeExecution.freeLaunchTile", "NukeExecution.snapshot", "NukeExecution.restoreSnapshot"]
+
+[[class.C097.change]]
+name = "execution/alliance/AllianceRequestExecution.ts"
+kind = "formula / logic change"
+lines = 6
+rewrite = false
+functions = ["AllianceRequestExecution.init"]
+
+[[class.C097.change]]
+name = "game/Game.ts"
+kind = "formula / logic change"
+lines = 5
+rewrite = false
+functions = ["Player", "Game"]
+
+[[class.C097.change]]
+name = "game/GameImpl.ts"
+kind = "formula / logic change"
+lines = 16
+rewrite = false
+functions = ["GameImpl.acceptAllianceRequest", "GameImpl.addPlayer"]
+
+[[class.C097.change]]
+name = "game/PlayerImpl.ts"
+kind = "formula / logic change"
+lines = 27
+rewrite = false
+functions = ["(top level)", "PlayerImpl.captureUnit", "PlayerImpl.upgradeUnit", "PlayerImpl.isImmune"]
+
+[[class.C097.change]]
+name = "game/SpawnImmunity.ts"
+kind = "formula / logic change"
+lines = 22
+rewrite = false
+functions = []

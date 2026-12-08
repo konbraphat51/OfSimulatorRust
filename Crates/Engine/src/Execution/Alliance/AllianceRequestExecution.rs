@@ -88,7 +88,7 @@ impl AllianceRequestExecution {
                         t,
                         game.config().nuke_magnitudes(unit_type),
                         &[other],
-                        game.config().nuke_alliance_break_threshold(),
+                        game.config().nuke_alliance_break_threshold(unit_type),
                     ) {
                         continue;
                     }
@@ -128,14 +128,16 @@ impl Execution for AllianceRequestExecution {
                 .update_relation(recipient, 100.0);
             game.player_mut(recipient)
                 .update_relation(self.requestor, 100.0);
-            // Only embargoes that were created automatically are removed.
-            if game.player(self.requestor).has_embargo_against(recipient) {
-                game.player_mut(self.requestor)
-                    .end_temporary_embargo(recipient);
-            }
-            if game.player(recipient).has_embargo_against(self.requestor) {
-                game.player_mut(recipient)
-                    .end_temporary_embargo(self.requestor);
+            // Only embargoes that were created automatically are removed (since PR 6713 by the game).
+            if !game.has(Change::AllianceEmbargoLift6713) {
+                if game.player(self.requestor).has_embargo_against(recipient) {
+                    game.player_mut(self.requestor)
+                        .end_temporary_embargo(recipient);
+                }
+                if game.player(recipient).has_embargo_against(self.requestor) {
+                    game.player_mut(recipient)
+                        .end_temporary_embargo(self.requestor);
+                }
             }
             self.cancel_nukes_between_allied_players(game, recipient);
         } else {

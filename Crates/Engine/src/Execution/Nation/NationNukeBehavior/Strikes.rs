@@ -48,6 +48,9 @@ impl NationNukeBehavior {
     pub(super) fn can_strike(&self, game: &GameImpl, target: SmallId) -> bool {
         game.player(target).player_type() != PlayerType::Bot
             && !game.player(self.player).is_friendly(target, false)
+            && (!game.has(Change::NationNukes6518)
+                || game.player(target).troops()
+                    >= game.player(self.player).troops() * STRIKE_MIN_TROOP_RATIO)
             && self.attack_behavior.borrow().strike_troops(game, target)
                 >= game.player(target).troops() * STRIKE_MIN_STACK_RATIO
             && game.player(self.player).shares_border_with(target)

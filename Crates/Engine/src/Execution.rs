@@ -11,6 +11,7 @@ pub mod BotExecutionV27;
 pub mod BotExecutionV28;
 pub mod CityExecution;
 pub mod ConstructionExecution;
+pub mod CrowdControlExecution;
 pub mod DefensePostExecution;
 pub mod DeleteUnitExecution;
 pub mod DonateGoldExecution;

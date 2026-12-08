@@ -227,6 +227,24 @@ pub enum Intent {
     /// `toggle_game_start_timer`.
     #[serde(rename = "toggle_game_start_timer")]
     ToggleGameStartTimer {},
+    /// `crowd_control` (v0.37.3, PR 6663): a viewer-bought effect on the sender's nation.
+    #[serde(rename = "crowd_control")]
+    CrowdControl {
+        /// Effect name (`CrowdControlGameEffects`).
+        effect: String,
+        /// Seed rolled by the sender.
+        seed: u32,
+        /// Ends the sender's running timed effect of that kind instead.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        stop: Option<bool>,
+        /// Length of a timed effect in seconds.
+        #[serde(
+            default,
+            rename = "durationSec",
+            skip_serializing_if = "Option::is_none"
+        )]
+        duration_sec: Option<u32>,
+    },
     /// An intent this crate does not know (or that fails to match its variant), kept raw.
     #[serde(untagged)]
     Unknown(Map<String, Value>),
@@ -262,6 +280,7 @@ impl Intent {
             Self::TogglePause { .. } => "toggle_pause",
             Self::UpdateGameConfig { .. } => "update_game_config",
             Self::ToggleGameStartTimer {} => "toggle_game_start_timer",
+            Self::CrowdControl { .. } => "crowd_control",
             Self::Unknown(map) => map.get("type").and_then(Value::as_str).unwrap_or("unknown"),
         }
     }

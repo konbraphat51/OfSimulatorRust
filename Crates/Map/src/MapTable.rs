@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 //! The `GameMapType` table: wire name (enum value) to directory key (lowercased enum key).
-//! Generated from src/core/game/Maps.gen.ts of build 4e837520e886, plus the maps added up to v0.36.1 (0211f17b71ef).
+//! Generated from src/core/game/Maps.gen.ts of build 4e837520e886, plus the maps added up to v0.37.0 (b6cf48a1f2a7).
 
 /// Every `GameMapType` as (enum key, wire name); the directory is the enum key lowercased.
 pub const MAP_TABLE: &[(&str, &str)] = &[
@@ -156,4 +156,11 @@ pub const MAP_TABLE: &[(&str, &str)] = &[
     ("World10000", "World 10000"),
     ("World4000", "World 4000"),
     ("Zealandia", "Zealandia"),
+    ("California", "California"),
+    ("Tongass", "Tongass"),
+    ("Ukraine", "Ukraine"),
+    ("WhiteSea", "White Sea"),
+    ("ValdesPeninsula", "Valdes Peninsula"),
+    ("Indochina", "Indochina"),
+    ("Galapagos", "Galapagos"),
 ];

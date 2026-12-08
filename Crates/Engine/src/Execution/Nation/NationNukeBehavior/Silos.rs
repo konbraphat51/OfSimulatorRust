@@ -2,12 +2,18 @@
 //! Port of src/core/execution/nation/NationNukeBehavior.ts (part: silos): SAM destruction and silo upgrades.
 //! Upstream: OpenFrontIO (© OpenFront and Contributors), translated to Rust.
 
+use super::Targeting37::{SalvoBudget, is_landing_near_incoming};
 use super::*;
 
 impl NationNukeBehavior {
     /// On Impossible, when no good nuke target exists (score <= 0), tries to destroy enemy SAMs by
     /// overwhelming them with atom bombs: a SAM of level N intercepts N nukes before its cooldown.
-    pub(super) fn maybe_destroy_enemy_sam(&mut self, game: &mut GameImpl, nuke_target: SmallId) {
+    pub(super) fn maybe_destroy_enemy_sam(
+        &mut self,
+        game: &mut GameImpl,
+        nuke_target: SmallId,
+        salvo: Option<SalvoBudget<'_>>,
+    ) {
         if game.config().is_unit_disabled(UnitType::AtomBomb) {
             return;
         }
@@ -46,10 +52,22 @@ impl NationNukeBehavior {
 
         for target_sam in sorted_sams {
             let target_tile = game.unit_any(target_sam).tile;
-            // Hitting an ally's land would break the alliance.
-            if game.has(Change::NationsLikeHumans5899)
+            if let Some(salvo) = &salvo {
+                // A SAM some bomb is already landing at is left to it.
+                if self.blast_hits_friendly(game, target_tile, UnitType::AtomBomb, 0.0)
+                    || is_landing_near_incoming(
+                        game,
+                        salvo.incoming,
+                        target_tile,
+                        UnitType::AtomBomb,
+                    )
+                {
+                    continue;
+                }
+            } else if game.has(Change::NationsLikeHumans5899)
                 && self.blast_hits_friendly_land(game, target_tile, UnitType::AtomBomb, 0.0)
             {
+                // Hitting an ally's land would break the alliance.
                 continue;
             }
 
@@ -197,7 +215,10 @@ impl NationNukeBehavior {
 
             // Gold for all fired bombs (including the wasted ones).
             let total_cost = atom_cost * bombs_to_fire as Gold;
-            if game.player(self.player).gold() < total_cost {
+            let budget = salvo
+                .as_ref()
+                .map_or_else(|| game.player(self.player).gold(), |s| s.budget);
+            if budget < total_cost {
                 continue;
             }
 
@@ -211,12 +232,27 @@ impl NationNukeBehavior {
                     wait_ticks,
                 );
             }
+            if salvo.as_ref().is_some_and(|s| s.from_fund) {
+                self.spend_nuke_fund(atom_cost * bombs_to_fire as Gold);
+            }
             return;
         }
 
         // Couldn't destroy any SAM: upgrade silos only if capacity was the bottleneck
         // (if only gold is lacking, don't waste it on upgrades).
-        if game.has(Change::NationNukeRework31) {
+        if let Some(salvo) = &salvo {
+            let upgrade_cost = self.cost(game, UnitType::MissileSilo);
+            if needs_more_silos
+                && let Some(failed) = failed_target
+                && let Some(silo) = self.helpful_silo(game, &failed)
+                && salvo.budget >= upgrade_cost
+            {
+                self.queue_silo_upgrade(game, silo);
+                if salvo.from_fund {
+                    self.spend_nuke_fund(upgrade_cost);
+                }
+            }
+        } else if game.has(Change::NationNukeRework31) {
             if needs_more_silos && let Some(failed) = failed_target {
                 self.maybe_upgrade_helpful_silo(game, &failed);
             }
@@ -305,9 +341,27 @@ impl NationNukeBehavior {
         game: &mut GameImpl,
         failed_target: &FailedTarget,
     ) {
+        if let Some(silo) = self.helpful_silo(game, failed_target) {
+            self.queue_silo_upgrade(game, silo);
+        }
+    }
+
+    fn queue_silo_upgrade(&mut self, game: &mut GameImpl, silo: UnitId) {
+        self.log.queue(
+            game,
+            self.player,
+            Decision::Upgrade {
+                unit: silo,
+                amount: 1,
+            },
+        );
+    }
+
+    /// `siloToUpgradeForSalvo`: the silo whose upgrade would have helped the failed salvo.
+    fn helpful_silo(&self, game: &GameImpl, failed_target: &FailedTarget) -> Option<UnitId> {
         let silos = game.player(self.player).units_of(UnitType::MissileSilo);
         if silos.is_empty() {
-            return;
+            return None;
         }
 
         // Silos with an unblocked trajectory to the failed target (not interceptable by non-covering SAMs).
@@ -323,13 +377,13 @@ impl NationNukeBehavior {
             }
         }
         if unblocked_silos.is_empty() {
-            return;
+            return None;
         }
 
         // Bail out if the target is unreachable even at max silo level.
         let max_achievable_slots = unblocked_silos.len() as f64 * MAX_NATION_SILO_UPGRADE_LEVEL;
         if max_achievable_slots < failed_target.total_bombs {
-            return;
+            return None;
         }
 
         let our_sams = game.player(self.player).units_of(UnitType::SAMLauncher);
@@ -364,15 +418,6 @@ impl NationNukeBehavior {
             }
         }
 
-        if let Some(silo) = best_silo {
-            self.log.queue(
-                game,
-                self.player,
-                Decision::Upgrade {
-                    unit: silo,
-                    amount: 1,
-                },
-            );
-        }
+        best_silo
     }
 }

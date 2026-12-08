@@ -118,5 +118,6 @@ pub fn game_config_from_record(c: &RecordConfig::GameConfig) -> Result<GameConfi
             gold_multiplier: h.gold_multiplier,
             starting_gold: h.starting_gold,
         }),
+        crowd_control: c.crowd_control == Some(true),
     })
 }
